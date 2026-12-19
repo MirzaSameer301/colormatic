@@ -1,0 +1,203 @@
+import { supabase } from '@/lib/supabase';
+
+function requireSupabase() {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  return supabase;
+}
+
+export function slugify(value) {
+  return String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export async function getAdminCategories({ search = '', page = 1, pageSize = 20 } = {}) {
+  const db = requireSupabase();
+  let query = db.from('categories').select('*', { count: 'exact' });
+  if (search.trim()) query = query.or(`name.ilike.%${search.trim()}%,slug.ilike.%${search.trim()}%`);
+  const from = (page - 1) * pageSize;
+  query = query.order('display_order', { ascending: true }).order('name', { ascending: true }).range(from, from + pageSize - 1);
+  const { data, error, count } = await query;
+  if (error) throw error;
+  return { items: data || [], totalCount: count || 0 };
+}
+
+export async function saveCategory(payload, id = null) {
+  const db = requireSupabase();
+  const values = {
+    name: payload.name.trim(), slug: slugify(payload.slug || payload.name), description: payload.description || null,
+    image_path: payload.image_path || null, display_order: Number(payload.display_order) || 0,
+    is_active: Boolean(payload.is_active), seo_title: payload.seo_title || null, seo_description: payload.seo_description || null,
+  };
+  const query = id
+    ? db.from('categories').update(values).eq('id', id).select().single()
+    : db.from('categories').insert(values).select().single();
+  const { data, error } = await query;
+  if (error) throw error;
+  await logAdminAction('category_saved', 'category', data.id, { action: id ? 'update' : 'create', name: data.name });
+  return data;
+}
+
+export async function deleteCategory(id) {
+  const db = requireSupabase();
+  const { count, error: countError } = await db.from('products').select('id', { count: 'exact', head: true }).eq('category_id', id);
+  if (countError) throw countError;
+  if ((count || 0) > 0) throw new Error('This category contains products. Move or remove those products before deleting it.');
+  const { error } = await db.from('categories').delete().eq('id', id);
+  if (error) throw error;
+  await logAdminAction('category_deleted', 'category', id, {});
+}
+
+export async function getAdminProducts({ search = '', categoryId = '', status = 'all', page = 1, pageSize = 20 } = {}) {
+  const db = requireSupabase();
+  let query = db.from('products').select(`*,category:categories(id,name),product_images(*),product_variants(*),product_customization_options(*)`, { count: 'exact' });
+  if (search.trim()) query = query.or(`name.ilike.%${search.trim()}%,sku.ilike.%${search.trim()}%,slug.ilike.%${search.trim()}%`);
+  if (categoryId) query = query.eq('category_id', categoryId);
+  if (status !== 'all') query = status === 'inactive' ? query.eq('is_active', false) : query.eq('is_active', true);
+  const from = (page - 1) * pageSize;
+  query = query.order('created_at', { ascending: false }).range(from, from + pageSize - 1);
+  const { data, error, count } = await query;
+  if (error) throw error;
+  return { items: data || [], totalCount: count || 0 };
+}
+
+export async function getAdminProduct(id) {
+  const db = requireSupabase();
+  const { data, error } = await db.from('products').select(`*,category:categories(id,name),product_images(*),product_variants(*),product_customization_options(*)`).eq('id', id).single();
+  if (error) throw error;
+  return data;
+}
+
+export async function saveProduct(payload, id = null) {
+  const db = requireSupabase();
+  const values = {
+    name: payload.name.trim(), slug: slugify(payload.slug || payload.name), sku: payload.sku.trim(), category_id: payload.category_id || null,
+    short_description: payload.short_description || null, description: payload.description || null,
+    pricing_mode: payload.pricing_mode, base_price: payload.pricing_mode === 'fixed' ? Number(payload.base_price) : null,
+    sale_price: payload.sale_price === '' || payload.pricing_mode === 'quotation' ? null : Number(payload.sale_price),
+    min_order_quantity: Number(payload.min_order_quantity) || 1, quantity_step: Number(payload.quantity_step) || 1,
+    availability_status: payload.availability_status, requires_artwork: Boolean(payload.requires_artwork),
+    is_featured: Boolean(payload.is_featured), is_best_seller: Boolean(payload.is_best_seller), is_new_arrival: Boolean(payload.is_new_arrival),
+    is_active: Boolean(payload.is_active), badges: payload.badges || [], specs: payload.specs || {},
+    seo_title: payload.seo_title || null, seo_description: payload.seo_description || null,
+  };
+  if (values.pricing_mode === 'fixed' && (!Number.isFinite(values.base_price) || values.base_price < 0)) {
+    throw new Error('Fixed-price products require a valid base price.');
+  }
+  const query = id
+    ? db.from('products').update(values).eq('id', id).select().single()
+    : db.from('products').insert(values).select().single();
+  const { data: product, error } = await query;
+  if (error) throw error;
+
+  await replaceVariants(product.id, payload.variants || []);
+  await replaceCustomizationOptions(product.id, payload.customization_options || []);
+  await replaceProductImages(product.id, payload.images || []);
+  await logAdminAction(id ? 'product_updated' : 'product_created', 'product', product.id, {
+    name: product.name, sku: product.sku, previous_base_price: payload.previous_base_price ?? null, base_price: values.base_price,
+  });
+  return product;
+}
+
+async function replaceVariants(productId, variants) {
+  const db = requireSupabase();
+  await db.from('product_variants').delete().eq('product_id', productId);
+  if (!variants.length) return;
+  const rows = variants.filter((v) => v.label?.trim()).map((v, index) => ({
+    product_id: productId, label: v.label.trim(), sku: v.sku?.trim() || null, size: v.size?.trim() || null,
+    material: v.material?.trim() || null, price: Number(v.price), sale_price: v.sale_price === '' ? null : Number(v.sale_price),
+    tier_pricing: v.tier_pricing || [], is_default: index === 0 ? true : Boolean(v.is_default), is_active: v.is_active !== false,
+    display_order: index,
+  }));
+  if (rows.length) {
+    const { error } = await db.from('product_variants').insert(rows);
+    if (error) throw error;
+  }
+}
+
+async function replaceCustomizationOptions(productId, options) {
+  const db = requireSupabase();
+  await db.from('product_customization_options').delete().eq('product_id', productId);
+  if (!options.length) return;
+  const rows = options.filter((o) => o.option_key?.trim() && o.label?.trim()).map((o, index) => ({
+    product_id: productId, option_key: o.option_key.trim().toLowerCase().replace(/[^a-z0-9_]/g, '_'),
+    label: o.label.trim(), input_type: o.input_type, choices: o.choices || [], is_required: Boolean(o.is_required),
+    applies_to: o.applies_to || 'both', validation_rules: o.validation_rules || {}, display_order: index,
+  }));
+  if (rows.length) {
+    const { error } = await db.from('product_customization_options').insert(rows);
+    if (error) throw error;
+  }
+}
+
+async function replaceProductImages(productId, images) {
+  const db = requireSupabase();
+  await db.from('product_images').delete().eq('product_id', productId);
+  if (!images.length) return;
+  const rows = images.filter((i) => i.storage_path).map((i, index) => ({
+    product_id: productId, storage_path: i.storage_path, alt_text: i.alt_text || '', display_order: index, is_primary: index === 0,
+  }));
+  if (rows.length) {
+    const { error } = await db.from('product_images').insert(rows);
+    if (error) throw error;
+  }
+}
+
+export async function deleteProduct(id) {
+  const db = requireSupabase();
+  const { error } = await db.from('products').delete().eq('id', id);
+  if (error) throw error;
+  await logAdminAction('product_deleted', 'product', id, {});
+}
+
+export async function getAdminOrders({ search = '', orderStatus = 'all', paymentStatus = 'all', dateFrom = '', dateTo = '', page = 1, pageSize = 20 } = {}) {
+  const db = requireSupabase();
+  let query = db.from('orders').select('*', { count: 'exact' });
+  if (search.trim()) query = query.or(`order_number.ilike.%${search.trim()}%,customer_name.ilike.%${search.trim()}%,phone.ilike.%${search.trim()}%`);
+  if (orderStatus !== 'all') query = query.eq('order_status', orderStatus);
+  if (paymentStatus !== 'all') query = query.eq('payment_status', paymentStatus);
+  if (dateFrom) query = query.gte('created_at', `${dateFrom}T00:00:00Z`);
+  if (dateTo) query = query.lte('created_at', `${dateTo}T23:59:59Z`);
+  const from = (page - 1) * pageSize;
+  query = query.order('created_at', { ascending: false }).range(from, from + pageSize - 1);
+  const { data, error, count } = await query;
+  if (error) throw error;
+  return { items: data || [], totalCount: count || 0 };
+}
+
+export async function getAdminOrder(id) {
+  const db = requireSupabase();
+  const [orderResult, itemsResult, historyResult] = await Promise.all([
+    db.from('orders').select('*').eq('id', id).single(),
+    db.from('order_items').select('*').eq('order_id', id).order('created_at', { ascending: true }),
+    db.from('order_status_history').select('*').eq('order_id', id).order('created_at', { ascending: false }),
+  ]);
+  if (orderResult.error) throw orderResult.error;
+  if (itemsResult.error) throw itemsResult.error;
+  if (historyResult.error) throw historyResult.error;
+  return { order: orderResult.data, items: itemsResult.data || [], history: historyResult.data || [] };
+}
+
+export async function updateAdminOrder(id, payload) {
+  const db = requireSupabase();
+  const values = {};
+  if (payload.order_status) values.order_status = payload.order_status;
+  if (payload.payment_status) values.payment_status = payload.payment_status;
+  if (payload.internal_notes !== undefined) values.internal_notes = payload.internal_notes;
+  if (payload.handled_by) values.handled_by = payload.handled_by;
+  const { data, error } = await db.from('orders').update(values).eq('id', id).select().single();
+  if (error) throw error;
+  await logAdminAction('order_updated', 'order', id, values);
+  return data;
+}
+
+export async function logAdminAction(action, entityType, entityId, metadata = {}) {
+  const db = requireSupabase();
+  const { data: auth } = await db.auth.getUser();
+  if (!auth?.user) return;
+  await db.from('admin_activity_logs').insert({
+    actor_id: auth.user.id, action, entity_type: entityType, entity_id: entityId, metadata,
+  });
+}

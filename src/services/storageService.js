@@ -68,6 +68,25 @@ export function validateArtworkFile(file) {
  * and uploads customer artwork directly to the PRIVATE customer-artwork bucket.
  * Never exposes service-role keys or public read URLs.
  */
+export async function uploadAdminCatalogImage(file, folder = 'products') {
+  if (!supabase) throw new Error('Supabase is not configured.');
+  if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) {
+    throw new Error('Catalog images must be PNG, JPG, WebP, or SVG.');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('Catalog images must be 5 MB or smaller.');
+  }
+
+  const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'jpg';
+  const safeFolder = folder === 'categories' ? 'categories' : 'products';
+  const path = `${safeFolder}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage
+    .from(CATALOG_BUCKET)
+    .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+  if (error) throw error;
+  return path;
+}
+
 export async function uploadCustomerArtwork(file, { scope = 'order' } = {}) {
   const validation = validateArtworkFile(file);
   if (!validation.valid) {

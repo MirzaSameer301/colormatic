@@ -22,6 +22,11 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage'));
 const UnauthorizedPage = lazy(() => import('@/pages/admin/UnauthorizedPage'));
 const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const AdminCategoriesPage = lazy(() => import('@/pages/admin/AdminCategoriesPage'));
+const AdminProductsPage = lazy(() => import('@/pages/admin/AdminProductsPage'));
+const AdminProductFormPage = lazy(() => import('@/pages/admin/AdminProductFormPage'));
+const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage'));
+const AdminOrderDetailPage = lazy(() => import('@/pages/admin/AdminOrderDetailPage'));
 
 const PRIVACY_SECTIONS = [
   {
@@ -130,39 +135,27 @@ export function AppRoutes() {
         />
         <Route
           path="categories"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Manage Categories" phaseLabel="Phase 7" noindex />
-          )}
+          element={withSuspense(<AdminCategoriesPage />)}
         />
         <Route
           path="products"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Manage Products" phaseLabel="Phase 7" noindex />
-          )}
+          element={withSuspense(<AdminProductsPage />)}
         />
         <Route
           path="products/new"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Add Product" phaseLabel="Phase 7" noindex />
-          )}
+          element={withSuspense(<AdminProductFormPage />)}
         />
         <Route
           path="products/:id/edit"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Edit Product" phaseLabel="Phase 7" noindex />
-          )}
+          element={withSuspense(<AdminProductFormPage />)}
         />
         <Route
           path="orders"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Orders" phaseLabel="Phase 7" noindex />
-          )}
+          element={withSuspense(<AdminOrdersPage />)}
         />
         <Route
           path="orders/:id"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Order Details" phaseLabel="Phase 7" noindex />
-          )}
+          element={withSuspense(<AdminOrderDetailPage />)}
         />
         <Route
           path="quotations"

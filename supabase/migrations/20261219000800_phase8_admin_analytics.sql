@@ -41,7 +41,6 @@ BEGIN
       count(*) FILTER (WHERE order_status NOT IN ('delivered', 'cancelled')) AS pending_orders,
       coalesce(sum(total_amount) FILTER (
         WHERE order_status <> 'cancelled'
-          AND payment_status <> 'refunded'
       ), 0) AS gross_order_value,
       coalesce(sum(total_amount) FILTER (
         WHERE order_status <> 'cancelled'
@@ -135,7 +134,7 @@ BEGIN
       'total_orders', accounting.non_cancelled_orders,
       'cancelled_orders', accounting.cancelled_orders,
       'average_order_value', CASE WHEN accounting.non_cancelled_orders > 0
-        THEN accounting.paid_revenue / accounting.non_cancelled_orders ELSE 0 END,
+        THEN accounting.gross_order_value / accounting.non_cancelled_orders ELSE 0 END,
       'pending_orders', accounting.pending_orders,
       'completed_orders', accounting.completed_orders,
       'total_products', products.total_products

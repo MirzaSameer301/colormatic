@@ -7,6 +7,8 @@ import { CustomerLayout } from '@/layouts/CustomerLayout';
 import HomePage from '@/pages/HomePage';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 
+const ProductsPage = lazy(() => import('@/pages/ProductsPage'));
+const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage'));
 const AboutPage = lazy(() => import('@/pages/AboutPage'));
 const ContactPage = lazy(() => import('@/pages/ContactPage'));
 const FaqPage = lazy(() => import('@/pages/FaqPage'));
@@ -62,24 +64,12 @@ export function AppRoutes() {
       {/* Customer Storefront */}
       <Route element={<CustomerLayout />}>
         <Route path={ROUTE_PATHS.HOME} element={<HomePage />} />
-        <Route
-          path={ROUTE_PATHS.PRODUCTS}
-          element={withSuspense(
-            <RoutePlaceholderPage title="Product Catalogue" phaseLabel="Phase 4" />
-          )}
-        />
+        <Route path={ROUTE_PATHS.PRODUCTS} element={withSuspense(<ProductsPage />)} />
         <Route
           path={ROUTE_PATHS.PRODUCT_DETAIL}
-          element={withSuspense(
-            <RoutePlaceholderPage title="Product Details" phaseLabel="Phase 4" />
-          )}
+          element={withSuspense(<ProductDetailPage />)}
         />
-        <Route
-          path={ROUTE_PATHS.CATEGORY}
-          element={withSuspense(
-            <RoutePlaceholderPage title="Category Catalogue" phaseLabel="Phase 4" />
-          )}
-        />
+        <Route path={ROUTE_PATHS.CATEGORY} element={withSuspense(<ProductsPage />)} />
         <Route
           path={ROUTE_PATHS.CART}
           element={withSuspense(

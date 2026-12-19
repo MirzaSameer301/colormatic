@@ -1,14 +1,49 @@
+import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { CheckCircle2, MessageCircle } from 'lucide-react';
-import { EmptyState, SeoHead } from '@/components/common';
+import { EmptyState, LoadingState, SeoHead } from '@/components/common';
 import { Button, Card } from '@/components/ui';
 import { ROUTE_PATHS } from '@/routes/routePaths';
+import { getConfirmedOrder } from '@/services/orderService';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { buildWhatsAppUrl } from '@/utils/whatsapp';
 
 export default function OrderSuccessPage() {
   const location = useLocation();
-  const order = location.state?.order || null;
+  const [order, setOrder] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const submissionKey =
+      location.state?.submissionKey || sessionStorage.getItem('colormatic-last-order-key');
+
+    if (!submissionKey) {
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    getConfirmedOrder(submissionKey)
+      .then((confirmed) => {
+        if (active) setOrder(confirmed);
+      })
+      .catch(() => {
+        if (active) setOrder(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [location.state]);
+
+  if (loading) {
+    return <LoadingState fullScreen label="Confirming your order…" />;
+  }
 
   if (!order) {
     return (

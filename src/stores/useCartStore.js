@@ -123,29 +123,62 @@ export const useCartStore = create(
       },
 
       updateItemCustomization: (itemKey, { selectedOptions, artwork }) => {
-        set((state) => ({
-          items: state.items.map((item) => {
-            if (item.key !== itemKey) return item;
-            const nextOptions = selectedOptions ?? item.selectedOptions;
-            const nextArtwork = artwork !== undefined ? artwork : item.artwork;
-            const computed = calculateLinePricing({
-              product: item._pricingSnapshot,
-              variant: item._pricingSnapshot?.product_variants?.[0] || null,
-              selectedOptions: nextOptions,
-              quantity: item.quantity,
+        set((state) => {
+          const sourceItem = state.items.find((item) => item.key === itemKey);
+          if (!sourceItem) return state;
+
+          const nextOptions = selectedOptions ?? sourceItem.selectedOptions;
+          const nextArtwork = artwork !== undefined ? artwork : sourceItem.artwork;
+          const nextKey = buildCartItemKey({
+            productId: sourceItem.productId,
+            variantId: sourceItem.variantId,
+            selectedOptions: nextOptions,
+            artworkPath: nextArtwork?.path || null,
+          });
+          const computed = calculateLinePricing({
+            product: sourceItem._pricingSnapshot,
+            variant: sourceItem._pricingSnapshot?.product_variants?.[0] || null,
+            selectedOptions: nextOptions,
+            quantity: sourceItem.quantity,
+          });
+
+          const updatedItem = {
+            ...sourceItem,
+            key: nextKey,
+            selectedOptions: nextOptions,
+            optionSummary: computed.optionSummary,
+            artwork: nextArtwork,
+            estimatedUnitPrice: computed.effectiveUnitPrice,
+            estimatedFlatAdjustments: computed.flatAdjustments,
+            estimatedLineTotal: computed.lineTotal,
+            tierApplied: computed.tierApplied,
+          };
+
+          const remaining = state.items.filter((item) => item.key !== itemKey);
+          const duplicateIndex = remaining.findIndex((item) => item.key === nextKey);
+
+          if (duplicateIndex >= 0) {
+            const duplicate = remaining[duplicateIndex];
+            const combinedQuantity = duplicate.quantity + updatedItem.quantity;
+            const combinedPricing = calculateLinePricing({
+              product: duplicate._pricingSnapshot,
+              variant: duplicate._pricingSnapshot?.product_variants?.[0] || null,
+              selectedOptions: duplicate.selectedOptions,
+              quantity: combinedQuantity,
             });
-            return {
-              ...item,
-              selectedOptions: nextOptions,
-              optionSummary: computed.optionSummary,
-              artwork: nextArtwork,
-              estimatedUnitPrice: computed.effectiveUnitPrice,
-              estimatedFlatAdjustments: computed.flatAdjustments,
-              estimatedLineTotal: computed.lineTotal,
-              tierApplied: computed.tierApplied,
+            remaining[duplicateIndex] = {
+              ...duplicate,
+              quantity: combinedQuantity,
+              estimatedUnitPrice: combinedPricing.effectiveUnitPrice,
+              estimatedFlatAdjustments: combinedPricing.flatAdjustments,
+              estimatedLineTotal: combinedPricing.lineTotal,
+              tierApplied: combinedPricing.tierApplied,
             };
-          }),
-        }));
+            return { items: remaining };
+          }
+
+          return { items: [...remaining, updatedItem] };
+        });
       },
 
       removeItem: (itemKey) => {
@@ -161,7 +194,8 @@ export const useCartStore = create(
           get().items.reduce((sum, item) => sum + (Number(item.estimatedLineTotal) || 0), 0)
         ),
 
-      getItemCount: () => get().items.length,
+      getItemCount: () =>
+        get().items.reduce((count, item) => count + (Number(item.quantity) || 0), 0),
     }),
     {
       name: 'colormatic-cart-v1',

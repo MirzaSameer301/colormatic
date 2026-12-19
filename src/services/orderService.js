@@ -40,3 +40,27 @@ export async function createOrder(payload) {
 
   return data;
 }
+
+export async function getConfirmedOrder(submissionKey) {
+  if (!isSupabaseConfigured || !supabase) {
+    throw new Error('Supabase is not configured.');
+  }
+  if (!submissionKey) {
+    throw new Error('Order confirmation key is missing.');
+  }
+
+  const { data, error } = await supabase.functions.invoke('create-order', {
+    body: {
+      action: 'get-confirmation',
+      submission_key: submissionKey,
+    },
+  });
+
+  if (error) {
+    throw new Error(error.message || 'Could not confirm the order.');
+  }
+  if (!data?.orderNumber) {
+    throw new Error(data?.error || 'Order confirmation was not found.');
+  }
+  return data;
+}

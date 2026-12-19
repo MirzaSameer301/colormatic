@@ -149,12 +149,16 @@ export default function CheckoutPage() {
       });
 
       clearCart();
-      submissionKeyRef.current = createSubmissionKey();
+      sessionStorage.setItem('colormatic-last-order-key', submissionKeyRef.current);
       toast.success(`Order ${response.orderNumber} placed successfully.`);
       navigate(ROUTE_PATHS.ORDER_SUCCESS, {
         replace: true,
-        state: { order: response },
+        state: {
+          order: response,
+          submissionKey: submissionKeyRef.current,
+        },
       });
+      submissionKeyRef.current = createSubmissionKey();
     } catch (err) {
       setSubmitError(err?.message || 'Unable to complete your order right now.');
       toast.error('Order could not be submitted.');

@@ -23,6 +23,20 @@ function getTierPrice(baseUnitPrice: number, tierPricing: unknown, qty: number):
   return matched ? Math.min(baseUnitPrice, Number(matched.unit_price)) : baseUnitPrice;
 }
 
+function isValidArtworkPath(path: string): boolean {
+  return /^temp\/orders\/[0-9a-f-]+\.(pdf|png|jpe?g|webp|svg|ai|eps|zip)$/i.test(path);
+}
+
+async function artworkObjectExists(admin: any, path: string): Promise<boolean> {
+  const lastSlash = path.lastIndexOf('/');
+  const prefix = path.slice(0, lastSlash);
+  const fileName = path.slice(lastSlash + 1);
+  const { data, error } = await admin.storage
+    .from('customer-artwork')
+    .list(prefix, { search: fileName, limit: 10 });
+  return !error && Array.isArray(data) && data.some((object) => object.name === fileName);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -50,6 +64,42 @@ Deno.serve(async (req) => {
     const items = Array.isArray(body?.items) ? body.items : [];
     const orderArtworkPaths = Array.isArray(body?.artwork_paths) ? body.artwork_paths : [];
 
+    if (body?.action === 'get-confirmation') {
+      if (!submissionKey) {
+        return new Response(JSON.stringify({ error: 'Order confirmation key is missing.' }), {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+      const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+      const admin = createClient(supabaseUrl, serviceRoleKey);
+      const { data: confirmedOrder } = await admin
+        .from('orders')
+        .select('id, order_number, subtotal, delivery_charge, total_amount, payment_method')
+        .eq('payment_reference', `sub:${submissionKey}`)
+        .maybeSingle();
+
+      if (!confirmedOrder) {
+        return new Response(JSON.stringify({ error: 'Order confirmation was not found.' }), {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response(
+        JSON.stringify({
+          orderId: confirmedOrder.id,
+          orderNumber: confirmedOrder.order_number,
+          subtotal: confirmedOrder.subtotal,
+          deliveryCharge: confirmedOrder.delivery_charge,
+          totalAmount: confirmedOrder.total_amount,
+          paymentMethod: confirmedOrder.payment_method,
+        }),
+        { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (!customerName || customerName.length < 2) {
       throw new Error('Customer name is required.');
     }
@@ -67,6 +117,9 @@ Deno.serve(async (req) => {
     }
     if (!termsAccepted) {
       throw new Error('You must accept the terms and conditions.');
+    }
+    if (!submissionKey) {
+      throw new Error('A unique submission key is required.');
     }
     if (items.length === 0) {
       throw new Error('Your cart is empty.');
@@ -155,8 +208,12 @@ Deno.serve(async (req) => {
 
       const qty = Number(rawItem.quantity);
       const minQty = Math.max(1, Number(product.min_order_quantity) || 1);
+      const qtyStep = Math.max(1, Number(product.quantity_step) || 1);
       if (!Number.isInteger(qty) || qty < minQty) {
         throw new Error(`${product.name} requires a minimum quantity of ${minQty}.`);
+      }
+      if ((qty - minQty) % qtyStep !== 0) {
+        throw new Error(`${product.name} quantities must increase in steps of ${qtyStep}.`);
       }
 
       const activeVariants = (product.product_variants || []).filter((v) => v.is_active !== false);
@@ -229,6 +286,13 @@ Deno.serve(async (req) => {
 
       subtotal = roundMoney(subtotal + lineTotal);
 
+      if (rawItem.artwork_path) {
+        const artworkPath = String(rawItem.artwork_path);
+        if (!isValidArtworkPath(artworkPath) || !(await artworkObjectExists(admin, artworkPath))) {
+          throw new Error(`Artwork for ${product.name} is missing or invalid.`);
+        }
+      }
+
       orderItemsToInsert.push({
         product_id: product.id,
         variant_id: variant?.id || null,
@@ -241,6 +305,13 @@ Deno.serve(async (req) => {
         unit_price: effectiveUnitWithFlat,
         line_total: lineTotal,
       });
+    }
+
+    for (const artworkPath of orderArtworkPaths) {
+      const path = String(artworkPath);
+      if (!isValidArtworkPath(path) || !(await artworkObjectExists(admin, path))) {
+        throw new Error('One or more uploaded artwork files are missing or invalid.');
+      }
     }
 
     const flatFee = Number(deliveryConfig?.flat_fee_pkr ?? 350);
@@ -273,6 +344,27 @@ Deno.serve(async (req) => {
       .single();
 
     if (orderError || !order) {
+      if (orderError?.code === '23505') {
+        const { data: existing } = await admin
+          .from('orders')
+          .select('id, order_number, subtotal, delivery_charge, total_amount, payment_method')
+          .eq('payment_reference', `sub:${submissionKey}`)
+          .maybeSingle();
+        if (existing) {
+          return new Response(
+            JSON.stringify({
+              orderId: existing.id,
+              orderNumber: existing.order_number,
+              subtotal: existing.subtotal,
+              deliveryCharge: existing.delivery_charge,
+              totalAmount: existing.total_amount,
+              paymentMethod: existing.payment_method,
+              duplicatePrevented: true,
+            }),
+            { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+      }
       throw new Error(orderError?.message || 'Failed to save order.');
     }
 

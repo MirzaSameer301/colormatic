@@ -6,6 +6,17 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 const MAX_BYTES = 25 * 1024 * 1024; // 25 MB
 const ALLOWED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.ai', '.eps', '.zip'];
+const ALLOWED_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+  'application/postscript',
+  'application/eps',
+  'application/zip',
+  'application/octet-stream',
+]);
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') || '*',
@@ -35,7 +46,15 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const fileName = String(body?.fileName || '').trim();
     const fileSize = Number(body?.fileSize || 0);
+    const contentType = String(body?.contentType || 'application/octet-stream').toLowerCase();
     const scope = body?.scope === 'quotation' ? 'quotations' : 'orders';
+
+    if (!ALLOWED_MIME_TYPES.has(contentType)) {
+      return new Response(
+        JSON.stringify({ error: 'Unsupported artwork MIME type.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     const ext = sanitizeExtension(fileName);
     if (!ext) {

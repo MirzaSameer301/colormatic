@@ -1,0 +1,306 @@
+// Supabase Edge Function: create-order
+// Revalidates ALL products, variants, MOQs, customization modifiers, payment methods,
+// and delivery charges strictly against PostgreSQL. Browser prices are NEVER trusted.
+// Preserves immutable order_items snapshots.
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') || '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function getTierPrice(baseUnitPrice: number, tierPricing: unknown, qty: number): number {
+  if (!Array.isArray(tierPricing) || tierPricing.length === 0) return baseUnitPrice;
+  const matched = tierPricing
+    .filter((t) => Number(t?.min_qty) <= qty && Number.isFinite(Number(t?.unit_price)))
+    .sort((a, b) => Number(b.min_qty) - Number(a.min_qty))[0];
+  return matched ? Math.min(baseUnitPrice, Number(matched.unit_price)) : baseUnitPrice;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  if (req.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Method not allowed' }), {
+      status: 405,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+
+  try {
+    const body = await req.json();
+    const customerName = String(body?.customer_name || '').trim();
+    const phone = String(body?.phone || '').trim();
+    const whatsapp = String(body?.whatsapp || phone).trim();
+    const email = body?.email ? String(body.email).trim() : null;
+    const city = String(body?.city || '').trim();
+    const deliveryAddress = String(body?.delivery_address || '').trim();
+    const orderNotes = body?.order_notes ? String(body.order_notes).trim() : null;
+    const paymentMethod = String(body?.payment_method || '');
+    const termsAccepted = body?.terms_accepted === true;
+    const submissionKey = String(body?.submission_key || '').trim();
+    const items = Array.isArray(body?.items) ? body.items : [];
+    const orderArtworkPaths = Array.isArray(body?.artwork_paths) ? body.artwork_paths : [];
+
+    if (!customerName || customerName.length < 2) {
+      throw new Error('Customer name is required.');
+    }
+    if (!phone || phone.length < 7) {
+      throw new Error('A valid phone number is required.');
+    }
+    if (!city || city.length < 2) {
+      throw new Error('Delivery city is required.');
+    }
+    if (!deliveryAddress || deliveryAddress.length < 5) {
+      throw new Error('Delivery address is required.');
+    }
+    if (!['cod', 'bank_transfer'].includes(paymentMethod)) {
+      throw new Error('Invalid payment method selected.');
+    }
+    if (!termsAccepted) {
+      throw new Error('You must accept the terms and conditions.');
+    }
+    if (items.length === 0) {
+      throw new Error('Your cart is empty.');
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const admin = createClient(supabaseUrl, serviceRoleKey);
+
+    // Lightweight duplicate-submission guard (recent identical phone + payment within 2 minutes)
+    if (submissionKey) {
+      const twoMinAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+      const { data: recentDup } = await admin
+        .from('orders')
+        .select('id, order_number, total_amount, subtotal, delivery_charge, payment_method')
+        .eq('phone', phone)
+        .eq('payment_reference', `sub:${submissionKey}`)
+        .gte('created_at', twoMinAgo)
+        .maybeSingle();
+
+      if (recentDup) {
+        return new Response(
+          JSON.stringify({
+            orderId: recentDup.id,
+            orderNumber: recentDup.order_number,
+            subtotal: recentDup.subtotal,
+            deliveryCharge: recentDup.delivery_charge,
+            totalAmount: recentDup.total_amount,
+            paymentMethod: recentDup.payment_method,
+            duplicatePrevented: true,
+          }),
+          { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
+    // Fetch authoritative site settings
+    const { data: settingsRows } = await admin
+      .from('site_settings')
+      .select('key, value')
+      .in('key', ['delivery_settings', 'payment_methods']);
+
+    const settingsMap = new Map((settingsRows || []).map((r) => [r.key, r.value]));
+    const paymentConfig = settingsMap.get('payment_methods') || {};
+    if (paymentConfig?.[paymentMethod]?.enabled === false) {
+      throw new Error('The selected payment method is currently unavailable.');
+    }
+    const deliveryConfig = settingsMap.get('delivery_settings') || {
+      flat_fee_pkr: 350,
+      free_delivery_threshold_pkr: 10000,
+    };
+
+    // Fetch authoritative products, variants, and customization options
+    const productIds = [...new Set(items.map((i) => String(i.product_id || '')))];
+    const { data: products, error: prodError } = await admin
+      .from('products')
+      .select(
+        `
+        id, name, sku, pricing_mode, base_price, sale_price, min_order_quantity, quantity_step,
+        availability_status, is_active,
+        product_variants(id, label, sku, price, sale_price, tier_pricing, is_active),
+        product_customization_options(option_key, label, input_type, choices, is_required, applies_to)
+      `
+      )
+      .in('id', productIds);
+
+    if (prodError || !products) {
+      throw new Error('Could not verify product catalog pricing.');
+    }
+
+    const productMap = new Map(products.map((p) => [p.id, p]));
+    let subtotal = 0;
+    const orderItemsToInsert = [];
+
+    for (const rawItem of items) {
+      const product = productMap.get(rawItem.product_id);
+      if (!product || !product.is_active) {
+        throw new Error('One or more items in your cart are no longer available.');
+      }
+      if (product.pricing_mode !== 'fixed') {
+        throw new Error(`${product.name} requires a custom quotation and cannot be checked out.`);
+      }
+      if (product.availability_status === 'out_of_stock') {
+        throw new Error(`${product.name} is currently out of stock.`);
+      }
+
+      const qty = Number(rawItem.quantity);
+      const minQty = Math.max(1, Number(product.min_order_quantity) || 1);
+      if (!Number.isInteger(qty) || qty < minQty) {
+        throw new Error(`${product.name} requires a minimum quantity of ${minQty}.`);
+      }
+
+      const activeVariants = (product.product_variants || []).filter((v) => v.is_active !== false);
+      const variant = rawItem.variant_id
+        ? activeVariants.find((v) => v.id === rawItem.variant_id)
+        : activeVariants[0] || null;
+
+      if (rawItem.variant_id && !variant) {
+        throw new Error(`Selected variant for ${product.name} is unavailable.`);
+      }
+
+      const baseUnit = variant
+        ? Number(variant.sale_price ?? variant.price)
+        : Number(product.sale_price ?? product.base_price);
+
+      if (!Number.isFinite(baseUnit) || baseUnit < 0) {
+        throw new Error(`Invalid pricing configuration for ${product.name}.`);
+      }
+
+      const tieredBase = getTierPrice(baseUnit, variant?.tier_pricing, qty);
+      const selectedOptions =
+        rawItem.selected_options && typeof rawItem.selected_options === 'object'
+          ? rawItem.selected_options
+          : {};
+
+      let perUnitAdj = 0;
+      let percentAdj = 0;
+      let flatAdj = 0;
+      const snapshotOptions: Record<string, unknown> = {};
+
+      for (const opt of product.product_customization_options || []) {
+        if (opt.applies_to !== 'both' && opt.applies_to !== 'fixed') continue;
+        const val = selectedOptions[opt.option_key];
+        if (opt.is_required && (val === undefined || val === null || val === '')) {
+          throw new Error(`${opt.label} is required for ${product.name}.`);
+        }
+        if (val === undefined || val === null || val === '' || val === false) continue;
+
+        const choices = Array.isArray(opt.choices) ? opt.choices : [];
+        if (opt.input_type === 'checkbox') {
+          if (val === true && choices[0]) {
+            const mod = Number(choices[0].price_modifier) || 0;
+            if (choices[0].modifier_type === 'per_unit') perUnitAdj += mod;
+            else if (choices[0].modifier_type === 'percent') percentAdj += mod;
+            else flatAdj += mod;
+            snapshotOptions[opt.option_key] = { label: opt.label, value: choices[0].label };
+          }
+        } else if (choices.length > 0) {
+          const matched = choices.find((c) => String(c.value) === String(val));
+          if (!matched) {
+            throw new Error(`Invalid choice for ${opt.label} on ${product.name}.`);
+          }
+          const mod = Number(matched.price_modifier) || 0;
+          if (matched.modifier_type === 'per_unit') perUnitAdj += mod;
+          else if (matched.modifier_type === 'percent') percentAdj += mod;
+          else flatAdj += mod;
+          snapshotOptions[opt.option_key] = { label: opt.label, value: matched.label };
+        } else {
+          snapshotOptions[opt.option_key] = { label: opt.label, value: String(val) };
+        }
+      }
+
+      // Compute exact unit_price to satisfy order_items.chk_order_items_line_total:
+      // line_total = round(unit_price * quantity, 2)
+      const effectiveBaseUnit = roundMoney(
+        Math.max(0, tieredBase * (1 + percentAdj / 100) + perUnitAdj)
+      );
+      const effectiveUnitWithFlat = roundMoney(effectiveBaseUnit + flatAdj / qty);
+      const lineTotal = roundMoney(effectiveUnitWithFlat * qty);
+
+      subtotal = roundMoney(subtotal + lineTotal);
+
+      orderItemsToInsert.push({
+        product_id: product.id,
+        variant_id: variant?.id || null,
+        product_name_snapshot: product.name,
+        sku_snapshot: variant?.sku || product.sku,
+        variant_label_snapshot: variant?.label || null,
+        customization_snapshot: snapshotOptions,
+        artwork_path: rawItem.artwork_path ? String(rawItem.artwork_path) : null,
+        quantity: qty,
+        unit_price: effectiveUnitWithFlat,
+        line_total: lineTotal,
+      });
+    }
+
+    const flatFee = Number(deliveryConfig?.flat_fee_pkr ?? 350);
+    const freeThreshold = Number(deliveryConfig?.free_delivery_threshold_pkr ?? 10000);
+    const deliveryCharge = freeThreshold > 0 && subtotal >= freeThreshold ? 0 : roundMoney(flatFee);
+    const totalAmount = roundMoney(subtotal + deliveryCharge);
+
+    const { data: order, error: orderError } = await admin
+      .from('orders')
+      .insert({
+        customer_name: customerName,
+        phone,
+        whatsapp,
+        email,
+        city,
+        delivery_address: deliveryAddress,
+        order_notes: orderNotes,
+        payment_method: paymentMethod,
+        payment_status: paymentMethod === 'bank_transfer' ? 'awaiting_verification' : 'pending',
+        order_status: 'order_placed',
+        subtotal,
+        delivery_charge: deliveryCharge,
+        discount_amount: 0,
+        total_amount: totalAmount,
+        terms_accepted_at: new Date().toISOString(),
+        payment_reference: submissionKey ? `sub:${submissionKey}` : null,
+        artwork_paths: orderArtworkPaths,
+      })
+      .select('id, order_number, subtotal, delivery_charge, total_amount, payment_method')
+      .single();
+
+    if (orderError || !order) {
+      throw new Error(orderError?.message || 'Failed to save order.');
+    }
+
+    const itemsPayload = orderItemsToInsert.map((item) => ({ ...item, order_id: order.id }));
+    const { error: itemsError } = await admin.from('order_items').insert(itemsPayload);
+
+    if (itemsError) {
+      // Roll back parent order if line items fail
+      await admin.from('orders').delete().eq('id', order.id);
+      throw new Error(itemsError.message || 'Failed to save order items.');
+    }
+
+    return new Response(
+      JSON.stringify({
+        orderId: order.id,
+        orderNumber: order.order_number,
+        subtotal: order.subtotal,
+        deliveryCharge: order.delivery_charge,
+        totalAmount: order.total_amount,
+        paymentMethod: order.payment_method,
+        bankDetails: paymentMethod === 'bank_transfer' ? paymentConfig?.bank_transfer || null : null,
+      }),
+      { status: 201, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ error: err instanceof Error ? err.message : 'Unable to process order.' }),
+      { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});

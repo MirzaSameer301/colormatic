@@ -17,6 +17,7 @@ import {
 } from '@/lib/pricingEngine';
 import { getCategoryPath, getProductPath, ROUTE_PATHS } from '@/routes/routePaths';
 import { getProductBySlug } from '@/services/productService';
+import { useCartStore } from '@/stores/useCartStore';
 import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/formatCurrency';
 
@@ -28,6 +29,7 @@ const AVAILABILITY_LABEL = {
 
 export default function ProductDetailPage({ onAddToCart }) {
   const { slug } = useParams();
+  const addCartItem = useCartStore((state) => state.addItem);
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
   const [isPreview, setIsPreview] = useState(false);
@@ -149,21 +151,41 @@ export default function ProductDetailPage({ onAddToCart }) {
       return;
     }
 
-    if (typeof onAddToCart !== 'function') {
-      toast.info('Cart functionality is connected in Phase 5.');
+    if (typeof onAddToCart === 'function') {
+      onAddToCart({
+        product,
+        variant: activeVariant,
+        selectedOptions,
+        optionSummary: pricing.optionSummary,
+        artwork,
+        quantity,
+        unitPrice: pricing.effectiveUnitPrice,
+        flatAdjustments: pricing.flatAdjustments,
+        lineTotal: pricing.lineTotal,
+      });
       return;
     }
 
-    onAddToCart({
+    const res = addCartItem({
       product,
       variant: activeVariant,
       selectedOptions,
-      optionSummary: pricing.optionSummary,
-      artwork,
       quantity,
-      unitPrice: pricing.effectiveUnitPrice,
-      flatAdjustments: pricing.flatAdjustments,
-      lineTotal: pricing.lineTotal,
+      artwork,
+    });
+
+    if (!res.ok) {
+      toast.error(res.error || 'Could not add item to cart.');
+      return;
+    }
+
+    toast.success(`${product.name} added to your cart.`, {
+      action: {
+        label: 'View Cart',
+        onClick: () => {
+          window.location.assign(ROUTE_PATHS.CART);
+        },
+      },
     });
   };
 

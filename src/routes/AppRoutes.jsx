@@ -9,6 +9,9 @@ import { ROUTE_PATHS } from '@/routes/routePaths';
 
 const ProductsPage = lazy(() => import('@/pages/ProductsPage'));
 const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage'));
+const CartPage = lazy(() => import('@/pages/CartPage'));
+const CheckoutPage = lazy(() => import('@/pages/CheckoutPage'));
+const OrderSuccessPage = lazy(() => import('@/pages/OrderSuccessPage'));
 const AboutPage = lazy(() => import('@/pages/AboutPage'));
 const ContactPage = lazy(() => import('@/pages/ContactPage'));
 const FaqPage = lazy(() => import('@/pages/FaqPage'));
@@ -70,24 +73,9 @@ export function AppRoutes() {
           element={withSuspense(<ProductDetailPage />)}
         />
         <Route path={ROUTE_PATHS.CATEGORY} element={withSuspense(<ProductsPage />)} />
-        <Route
-          path={ROUTE_PATHS.CART}
-          element={withSuspense(
-            <RoutePlaceholderPage title="Shopping Cart" phaseLabel="Phase 5" noindex />
-          )}
-        />
-        <Route
-          path={ROUTE_PATHS.CHECKOUT}
-          element={withSuspense(
-            <RoutePlaceholderPage title="Checkout" phaseLabel="Phase 5" noindex />
-          )}
-        />
-        <Route
-          path={ROUTE_PATHS.ORDER_SUCCESS}
-          element={withSuspense(
-            <RoutePlaceholderPage title="Order Confirmation" phaseLabel="Phase 5" noindex />
-          )}
-        />
+        <Route path={ROUTE_PATHS.CART} element={withSuspense(<CartPage />)} />
+        <Route path={ROUTE_PATHS.CHECKOUT} element={withSuspense(<CheckoutPage />)} />
+        <Route path={ROUTE_PATHS.ORDER_SUCCESS} element={withSuspense(<OrderSuccessPage />)} />
         <Route path={ROUTE_PATHS.ABOUT} element={withSuspense(<AboutPage />)} />
         <Route path={ROUTE_PATHS.CONTACT} element={withSuspense(<ContactPage />)} />
         <Route path={ROUTE_PATHS.FAQ} element={withSuspense(<FaqPage />)} />

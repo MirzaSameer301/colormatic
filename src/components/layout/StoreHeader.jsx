@@ -1,0 +1,190 @@
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { CUSTOMER_NAV_LINKS } from '@/config/navigation';
+import { SITE_CONFIG } from '@/config/site';
+import { ROUTE_PATHS } from '@/routes/routePaths';
+import { useUiStore } from '@/stores/useUiStore';
+import { Drawer } from '@/components/ui';
+import { cn } from '@/utils/cn';
+
+export function StoreHeader({ cartCount = 0 }) {
+  const navigate = useNavigate();
+  const mobileMenuOpen = useUiStore((state) => state.mobileMenuOpen);
+  const setMobileMenuOpen = useUiStore((state) => state.setMobileMenuOpen);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    const trimmed = searchTerm.trim();
+    setSearchOpen(false);
+    setMobileMenuOpen(false);
+    if (trimmed) {
+      navigate(`${ROUTE_PATHS.PRODUCTS}?q=${encodeURIComponent(trimmed)}`);
+    } else {
+      navigate(ROUTE_PATHS.PRODUCTS);
+    }
+  };
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
+      <div className="container flex h-16 items-center justify-between gap-4">
+        <Link
+          to={ROUTE_PATHS.HOME}
+          className="flex shrink-0 items-center gap-2.5 font-heading text-lg font-extrabold tracking-tight text-ink"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-control bg-ink text-xs font-bold tracking-normal text-surface">
+            CM
+          </span>
+          <span>{SITE_CONFIG.name}</span>
+        </Link>
+
+        <nav aria-label="Primary" className="hidden items-center gap-7 md:flex">
+          {CUSTOMER_NAV_LINKS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                cn(
+                  'text-sm font-medium transition-colors',
+                  isActive ? 'text-accent-hover' : 'text-muted hover:text-ink'
+                )
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSearchOpen((prev) => !prev)}
+            aria-label={searchOpen ? 'Close search bar' : 'Search products'}
+            aria-expanded={searchOpen}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-border bg-surface text-ink transition-colors hover:bg-surface-muted"
+          >
+            {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+          </button>
+
+          <Link
+            to={ROUTE_PATHS.CART}
+            aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
+            className="relative inline-flex h-10 items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+          >
+            <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Cart</span>
+            {cartCount > 0 && (
+              <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white">
+                {cartCount}
+              </span>
+            )}
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Open navigation menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-border bg-surface text-ink transition-colors hover:bg-surface-muted md:hidden"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+
+      {searchOpen && (
+        <div className="border-t border-border bg-surface">
+          <form onSubmit={handleSearchSubmit} className="container flex items-center gap-2 py-3">
+            <label htmlFor="header-product-search" className="sr-only">
+              Search printing products
+            </label>
+            <input
+              id="header-product-search"
+              type="search"
+              autoFocus
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search business cards, mugs, boxes, banners…"
+              className="h-10 flex-1 rounded-control border border-border bg-canvas px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent-hover focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="h-10 rounded-control bg-ink px-4 text-sm font-medium text-surface transition-colors hover:bg-ink/90"
+            >
+              Search
+            </button>
+          </form>
+        </div>
+      )}
+
+      <Drawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        title={SITE_CONFIG.name}
+        side="right"
+      >
+        <form onSubmit={handleSearchSubmit} className="mb-5 flex gap-2">
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Search products…"
+            aria-label="Search products"
+            className="h-10 flex-1 rounded-control border border-border bg-canvas px-3 text-sm text-ink placeholder:text-muted focus:border-accent-hover focus:outline-none"
+          />
+          <button
+            type="submit"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-ink text-surface"
+            aria-label="Submit search"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+        </form>
+
+        <nav aria-label="Mobile" className="flex flex-col gap-1">
+          <NavLink
+            to={ROUTE_PATHS.HOME}
+            end
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'rounded-control px-3 py-2.5 text-sm font-medium transition-colors',
+                isActive ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-surface-muted'
+              )
+            }
+          >
+            Home
+          </NavLink>
+          {CUSTOMER_NAV_LINKS.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={() => setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                cn(
+                  'rounded-control px-3 py-2.5 text-sm font-medium transition-colors',
+                  isActive ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-surface-muted'
+                )
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+          <NavLink
+            to={ROUTE_PATHS.CART}
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'rounded-control px-3 py-2.5 text-sm font-medium transition-colors',
+                isActive ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-surface-muted'
+              )
+            }
+          >
+            Cart {cartCount > 0 ? `(${cartCount})` : ''}
+          </NavLink>
+        </nav>
+      </Drawer>
+    </header>
+  );
+}

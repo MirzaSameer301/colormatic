@@ -14,6 +14,7 @@ export const ROUTE_PATHS = {
 
   ADMIN_ROOT: '/admin',
   ADMIN_LOGIN: '/admin/login',
+  ADMIN_UNAUTHORIZED: '/admin/unauthorized',
   ADMIN_DASHBOARD: '/admin/dashboard',
   ADMIN_CATEGORIES: '/admin/categories',
   ADMIN_PRODUCTS: '/admin/products',

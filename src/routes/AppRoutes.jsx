@@ -6,6 +6,7 @@ import { AuthLayout } from '@/layouts/AuthLayout';
 import { CustomerLayout } from '@/layouts/CustomerLayout';
 import HomePage from '@/pages/HomePage';
 import { ROUTE_PATHS } from '@/routes/routePaths';
+import { ProtectedAdminRoute } from '@/components/common/ProtectedAdminRoute';
 
 const ProductsPage = lazy(() => import('@/pages/ProductsPage'));
 const ProductDetailPage = lazy(() => import('@/pages/ProductDetailPage'));
@@ -18,6 +19,9 @@ const FaqPage = lazy(() => import('@/pages/FaqPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
 const RoutePlaceholderPage = lazy(() => import('@/pages/RoutePlaceholderPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
+const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage'));
+const UnauthorizedPage = lazy(() => import('@/pages/admin/UnauthorizedPage'));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
 
 const PRIVACY_SECTIONS = [
   {
@@ -108,20 +112,21 @@ export function AppRoutes() {
       <Route element={<AuthLayout />}>
         <Route
           path={ROUTE_PATHS.ADMIN_LOGIN}
-          element={withSuspense(
-            <RoutePlaceholderPage title="Admin Login" phaseLabel="Phase 6" noindex />
-          )}
+          element={withSuspense(<AdminLoginPage />)}
+        />
+        <Route
+          path={ROUTE_PATHS.ADMIN_UNAUTHORIZED}
+          element={withSuspense(<UnauthorizedPage />)}
         />
       </Route>
 
-      {/* Admin Console (ProtectedRoute guard added in Phase 6) */}
-      <Route path={ROUTE_PATHS.ADMIN_ROOT} element={<AdminLayout />}>
+      {/* Admin Console */}
+      <Route element={<ProtectedAdminRoute />}>
+        <Route path={ROUTE_PATHS.ADMIN_ROOT} element={<AdminLayout />}>
         <Route index element={<Navigate to={ROUTE_PATHS.ADMIN_DASHBOARD} replace />} />
         <Route
           path="dashboard"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Analytics Dashboard" phaseLabel="Phase 8" noindex />
-          )}
+          element={withSuspense(<AdminDashboardPage />)}
         />
         <Route
           path="categories"
@@ -171,6 +176,7 @@ export function AppRoutes() {
             <RoutePlaceholderPage title="Site Settings" phaseLabel="Phase 7" noindex />
           )}
         />
+        </Route>
       </Route>
     </Routes>
   );

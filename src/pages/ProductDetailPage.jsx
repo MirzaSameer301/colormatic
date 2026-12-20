@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Minus, Plus, ShieldCheck, ShoppingBag, Truck } from 'lucide-react';
 import { toast } from 'sonner';
-import { LoadingState, PreviewDataBanner, SeoHead } from '@/components/common';
+import { LoadingState, SeoHead } from '@/components/common';
 import { Badge, Button, Card } from '@/components/ui';
 import { SITE_CONFIG } from '@/config/site';
 import { ArtworkUploader } from '@/features/products/ArtworkUploader';
@@ -32,8 +32,9 @@ export default function ProductDetailPage({ onAddToCart }) {
   const addCartItem = useCartStore((state) => state.addItem);
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
-  const [isPreview, setIsPreview] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [detailError, setDetailError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
 
   const [selectedVariantId, setSelectedVariantId] = useState(null);
   const [quantity, setQuantity] = useState(1);
@@ -51,7 +52,7 @@ export default function ProductDetailPage({ onAddToCart }) {
       const item = res.data;
       setProduct(item);
       setRelated(res.related || []);
-      setIsPreview(res.source === 'preview');
+      setDetailError(res.error || '');
       if (item) {
         const defVariant = getDefaultVariant(item);
         setSelectedVariantId(defVariant?.id || null);
@@ -76,7 +77,7 @@ export default function ProductDetailPage({ onAddToCart }) {
     return () => {
       active = false;
     };
-  }, [slug]);
+  }, [slug, retryKey]);
 
   const activeVariant = useMemo(() => {
     if (!product) return null;
@@ -97,6 +98,17 @@ export default function ProductDetailPage({ onAddToCart }) {
 
   if (loading) {
     return <LoadingState fullScreen label="Loading product details…" />;
+  }
+
+  if (detailError) {
+    return (
+      <section className="container py-20 text-center">
+        <SeoHead title="Unable to Load Product" noindex />
+        <h1 className="font-heading text-2xl font-bold text-ink">Could not load product</h1>
+        <p className="mt-2 text-sm text-muted">Please check your connection and try again.</p>
+        <Button className="mt-6" onClick={() => setRetryKey((value) => value + 1)}>Retry</Button>
+      </section>
+    );
   }
 
   if (!product) {
@@ -238,7 +250,6 @@ export default function ProductDetailPage({ onAddToCart }) {
         canonicalPath={getProductPath(product.slug)}
         jsonLd={[productJsonLd, breadcrumbJsonLd]}
       />
-      <PreviewDataBanner show={isPreview} />
 
       <section className="container py-8 sm:py-12">
         <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-muted">

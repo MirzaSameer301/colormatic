@@ -103,7 +103,7 @@ export function CustomizationEngine({
                 type="checkbox"
                 checked={Boolean(value)}
                 onChange={(e) => onChange(option.option_key, e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-border-strong accent-[#C76B42]"
+                className="mt-0.5 h-4 w-4 rounded border-border-strong accent-accent"
               />
               <span className="text-sm text-ink">
                 <span className="font-medium">{option.label}</span>

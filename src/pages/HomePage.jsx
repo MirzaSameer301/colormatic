@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 import {
   ArrowRight,
   Award,
-  CheckCircle2,
   Clock,
-  FileCheck2,
   Layers,
   MessageCircle,
   PackageCheck,
@@ -15,11 +13,9 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  Truck,
-  UploadCloud,
 } from 'lucide-react';
-import { PreviewDataBanner, SeoHead } from '@/components/common';
-import { Badge, Button, Card, Skeleton } from '@/components/ui';
+import { EmptyState, SeoHead, SectionShell } from '@/components/common';
+import { Button, Card, GlassPanel, Skeleton } from '@/components/ui';
 import { SITE_CONFIG } from '@/config/site';
 import { CategoryCard } from '@/features/categories/CategoryCard';
 import { ProductCard } from '@/features/products/ProductCard';
@@ -27,104 +23,50 @@ import { ROUTE_PATHS } from '@/routes/routePaths';
 import { getActiveCategories } from '@/services/categoryService';
 import { getHomeCollections } from '@/services/productService';
 import { buildWhatsAppUrl } from '@/utils/whatsapp';
+import { HeroMosaic } from '@/components/motion';
 
 const PRINTING_SERVICES = [
-  {
-    icon: Printer,
-    title: 'Digital Printing',
-    description:
-      'Sharp short-run business cards, flyers, certificates, and stationery with fast turnaround.',
-  },
-  {
-    icon: Layers,
-    title: 'Offset Production',
-    description:
-      'Consistent Pantone-accurate bulk runs for catalogs, letterheads, packaging, and corporate kits.',
-  },
-  {
-    icon: Palette,
-    title: 'Sublimation & Apparel',
-    description:
-      'Durable full-color mugs, cotton tees, totes, and event giveaways built to last.',
-  },
-  {
-    icon: Sparkles,
-    title: 'Large Format & Signage',
-    description:
-      'Roll-up standees, panaflex banners, waterproof vinyl, and 3D acrylic office signs.',
-  },
+  { icon: Printer, title: 'Digital Printing', description: 'Sharp short-run cards, flyers, certificates and stationery.' },
+  { icon: Layers, title: 'Offset Production', description: 'Consistent bulk runs for catalogs, letterheads and corporate kits.' },
+  { icon: Palette, title: 'Sublimation & Apparel', description: 'Durable mugs, cotton tees, totes and event giveaways.' },
+  { icon: Sparkles, title: 'Large Format & Signage', description: 'Standees, banners, vinyl and 3D acrylic office signs.' },
 ];
 
 const ORDER_STEPS = [
-  {
-    step: '01',
-    icon: Search,
-    title: 'Choose Your Product',
-    description:
-      'Select fixed-price stationery and gifts or request a tailored quote for custom dimensions.',
-  },
-  {
-    step: '02',
-    icon: UploadCloud,
-    title: 'Customize & Share Artwork',
-    description:
-      'Pick paper stock, finish, and quantity. Upload print-ready PDF, AI, PNG, or EPS files securely.',
-  },
-  {
-    step: '03',
-    icon: FileCheck2,
-    title: 'Proof & Print Production',
-    description:
-      'Our studio verifies your file, shares approval when needed, and prints with strict QC checks.',
-  },
-  {
-    step: '04',
-    icon: Truck,
-    title: 'Nationwide Delivery',
-    description:
-      'Carefully packed orders dispatched across Pakistan with Cash on Delivery or bank transfer.',
-  },
+  { number: '1', title: 'Choose', description: 'Select a product or request a tailored quote.' },
+  { number: '2', title: 'Upload artwork', description: 'Share your print-ready file securely.' },
+  { number: '3', title: 'We print', description: 'Your order is checked and produced with care.' },
+  { number: '4', title: 'Delivered', description: 'Packed securely and dispatched across Pakistan.' },
 ];
 
 const BENEFITS = [
-  {
-    icon: ShieldCheck,
-    title: 'Color-Checked Quality',
-    description: 'Every batch is inspected for trim accuracy, stock weight, and ink fidelity.',
-  },
-  {
-    icon: Clock,
-    title: 'Predictable Turnaround',
-    description: 'Clear production timelines before you order, with proactive order status updates.',
-  },
-  {
-    icon: PackageCheck,
-    title: 'Flexible Quantities',
-    description: 'Order a single custom mug or thousands of offset-printed corporate assets.',
-  },
-  {
-    icon: Award,
-    title: 'Dedicated Support',
-    description: 'Real print specialists reachable directly on WhatsApp for file checks and quotes.',
-  },
+  { icon: ShieldCheck, title: 'Color-checked quality', description: 'Every batch is inspected for trim accuracy and ink fidelity.' },
+  { icon: Clock, title: 'Predictable turnaround', description: 'Clear production timelines before you place an order.' },
+  { icon: PackageCheck, title: 'Flexible quantities', description: 'From a single custom item to a bulk corporate run.' },
+  { icon: Award, title: 'Direct print support', description: 'Get file and quotation guidance from our team.' },
 ];
 
-const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },
+const FINISHES = [
+  { name: 'Matte', description: 'Flat, calm and low glare.', className: 'bg-surface-muted' },
+  { name: 'Gloss', description: 'Bright and reflective.', className: 'foil-gloss-sheen bg-surface' },
+  { name: 'Soft-touch', description: 'Velvety feel with a soft finish.', className: 'bg-surface shadow-[inset_0_0_22px_rgba(27,15,11,0.12)]' },
+  { name: 'Foil', description: 'Metallic highlights that catch light.', className: 'finish-foil' },
+  { name: 'Kraft', description: 'Natural, recycled and tactile.', className: 'finish-kraft' },
+];
+
+const reveal = {
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } },
 };
 
 export default function HomePage() {
   const navigate = useNavigate();
   const [heroSearch, setHeroSearch] = useState('');
   const [categories, setCategories] = useState([]);
-  const [collections, setCollections] = useState({
-    featured: [],
-    bestSellers: [],
-    newArrivals: [],
-  });
-  const [isPreview, setIsPreview] = useState(false);
+  const [collections, setCollections] = useState({ featured: [], bestSellers: [], newArrivals: [] });
   const [loading, setLoading] = useState(true);
+  const [homeError, setHomeError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
   const [activeTab, setActiveTab] = useState('best_sellers');
 
   useEffect(() => {
@@ -138,390 +80,205 @@ export default function HomePage() {
         bestSellers: colRes.bestSellers || [],
         newArrivals: colRes.newArrivals || [],
       });
-      setIsPreview(catRes.source === 'preview' || colRes.source === 'preview');
+      setHomeError(catRes.error || colRes.error || '');
       setLoading(false);
     }
     loadHome();
-    return () => {
-      active = false;
-    };
-  }, []);
+    return () => { active = false; };
+  }, [retryKey]);
 
-  const handleHeroSearch = (event) => {
+  const submitSearch = (event) => {
     event.preventDefault();
     const q = heroSearch.trim();
     navigate(q ? `${ROUTE_PATHS.PRODUCTS}?q=${encodeURIComponent(q)}` : ROUTE_PATHS.PRODUCTS);
   };
 
+  const tabProducts = activeTab === 'best_sellers' ? collections.bestSellers : collections.newArrivals;
   const orgJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: SITE_CONFIG.name,
     url: SITE_CONFIG.siteUrl,
     logo: `${SITE_CONFIG.siteUrl}/images/hero-print-studio.jpg`,
-    address: { '@type': 'PostalAddress', addressLocality: 'Islamabad', addressCountry: 'PK' },
   };
-
-  const tabProducts =
-    activeTab === 'best_sellers' ? collections.bestSellers : collections.newArrivals;
 
   return (
     <>
       <SeoHead canonicalPath={ROUTE_PATHS.HOME} jsonLd={orgJsonLd} />
-      <PreviewDataBanner show={!loading && isPreview} />
-
-      {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-border bg-surface">
-        <div className="container grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:py-20">
-          <motion.div
+      <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
+        <div className="grid min-h-[min(760px,calc(100svh-7rem))] items-center gap-8 lg:grid-cols-12 lg:gap-10">
+          <m.div
             initial="hidden"
             animate="visible"
-            variants={fadeUp}
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.06 } } }}
             className="lg:col-span-6"
           >
-            <Badge variant="accent">Pakistan’s Modern Print Studio</Badge>
-            <h1 className="mt-5 font-heading text-4xl font-extrabold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
-              Tactile print &amp; branding crafted to stand out.
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-              Order business stationery, custom packaging, apparel, signage, and corporate gifts
-              online — with transparent PKR pricing, private artwork uploads, and delivery across
-              Pakistan.
-            </p>
-
-            <form
-              onSubmit={handleHeroSearch}
-              className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center"
-            >
-              <div className="relative flex-1">
-                <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
-                  aria-hidden="true"
-                />
-                <label htmlFor="hero-search" className="sr-only">
-                  Search printing products
-                </label>
-                <input
-                  id="hero-search"
-                  type="search"
-                  value={heroSearch}
-                  onChange={(e) => setHeroSearch(e.target.value)}
-                  placeholder="Search business cards, boxes, mugs, standees…"
-                  className="h-12 w-full rounded-control border border-border-strong bg-canvas pl-10 pr-4 text-sm text-ink placeholder:text-muted focus:border-accent-hover focus:outline-none"
-                />
-              </div>
-              <Button type="submit" size="lg">
-                Search
-              </Button>
-            </form>
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link to={ROUTE_PATHS.PRODUCTS}>
-                <Button variant="secondary">
-                  Explore Catalogue
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <a
-                href={buildWhatsAppUrl(
-                  'Hello ColorMatic! I would like a custom printing quotation.'
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Button variant="outline">
-                  <MessageCircle className="h-4 w-4 text-[#246A49]" />
-                  Quick WhatsApp Quote
-                </Button>
-              </a>
-            </div>
-
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" />
-                Cash on Delivery &amp; Bank Transfer
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" />
-                Nationwide Shipping
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" />
-                Private Artwork Handling
-              </span>
-            </div>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.98 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="lg:col-span-6"
-          >
-            <div className="relative overflow-hidden rounded-card border border-border bg-surface-muted shadow-card">
-              <img
-                src="/images/hero-print-studio.jpg"
-                alt="Editorial flat-lay of matte business cards, stationery folder, kraft packaging box, and terracotta paper swatches"
-                className="aspect-[16/10] w-full object-cover"
+            <m.p variants={reveal} className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.18em] text-ink">
+              <span className="h-1.5 w-1.5 rounded-full bg-ink" aria-hidden="true" />
+              Pakistan&apos;s print studio
+            </m.p>
+            <m.h1 variants={reveal} className="mt-5 max-w-[760px] font-heading text-[clamp(2.75rem,7vw,6rem)] font-extrabold leading-[0.95] tracking-[-0.03em] text-ink">
+              Let us print your{' '}
+              <span className="inline-flex h-[0.7em] w-[1.6em] rounded-full border-2 border-ink align-[0.08em]" aria-hidden="true" />
+              {' '}<span className="instrument-accent">next big idea</span>.
+            </m.h1>
+            <m.p variants={reveal} className="mt-6 max-w-[34ch] text-[18px] leading-[1.6] text-ink/78">
+              Business cards, packaging, apparel and signage, printed in Pakistan with clear PKR pricing.
+            </m.p>
+            <m.form variants={reveal} onSubmit={submitSearch} className="mt-7 flex max-w-xl items-center rounded-full bg-surface p-1.5">
+              <label htmlFor="hero-search" className="sr-only">Search printing products</label>
+              <Search className="ml-3 h-5 w-5 shrink-0 text-ink" aria-hidden="true" />
+              <input
+                id="hero-search"
+                type="search"
+                value={heroSearch}
+                onChange={(event) => setHeroSearch(event.target.value)}
+                placeholder="Search business cards, boxes, mugs..."
+                className="h-11 min-w-0 flex-1 rounded-2xl bg-transparent px-3 text-base text-ink placeholder:text-ink/65 focus:outline-none"
               />
-            </div>
-          </motion.div>
+              <m.button
+                type="submit"
+                whileHover={{ rotate: 2 }}
+                whileTap={{ scale: 0.96 }}
+                aria-label="Search products"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-cream"
+              >
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </m.button>
+            </m.form>
+            <m.div variants={reveal} className="mt-5 flex flex-wrap gap-3">
+              <Link to={ROUTE_PATHS.PRODUCTS}><Button>Explore catalogue</Button></Link>
+              <a href={buildWhatsAppUrl('Hello ColorMatic! I would like a custom printing quotation.')} target="_blank" rel="noopener noreferrer">
+                <Button variant="secondary">Quick WhatsApp quote</Button>
+              </a>
+            </m.div>
+          </m.div>
+          <div className="flex justify-center lg:col-span-6 lg:justify-end">
+            <HeroMosaic />
+          </div>
         </div>
       </section>
 
-      {/* Shop by Category */}
-      <section className="container py-16 sm:py-20">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent-hover">
-              Collections
-            </p>
-            <h2 className="mt-2 font-heading text-2xl font-extrabold text-ink sm:text-3xl">
-              Shop by Category
-            </h2>
-          </div>
-          <Link
-            to={ROUTE_PATHS.PRODUCTS}
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink transition-colors hover:text-accent-hover"
-          >
-            View all products
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
+      <div className="mx-auto max-w-[1280px] space-y-6 px-4 sm:px-6 lg:space-y-8 lg:px-8">
+        {homeError && (
+          <GlassPanel variant="light" className="p-6">
+            <EmptyState title="Could not load catalogue" description="Please check your connection and try again." action={<Button onClick={() => setRetryKey((value) => value + 1)}>Retry</Button>} />
+          </GlassPanel>
+        )}
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {loading
-            ? [1, 2, 3, 4, 5, 6].map((n) => (
-                <div key={n} className="overflow-hidden rounded-card border border-border bg-surface">
-                  <Skeleton className="aspect-[4/3] w-full rounded-none" />
-                  <div className="space-y-2 p-5">
-                    <Skeleton className="h-5 w-1/2" />
-                    <Skeleton className="h-4 w-4/5" />
-                  </div>
-                </div>
-              ))
-            : categories.map((category) => (
-                <CategoryCard key={category.id} category={category} />
-              ))}
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="border-y border-border bg-surface py-16 sm:py-20">
-        <div className="container">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-widest text-accent-hover">
-                Curated
-              </p>
-              <h2 className="mt-2 font-heading text-2xl font-extrabold text-ink sm:text-3xl">
-                Featured Print Essentials
-              </h2>
-            </div>
-            <Link
-              to={`${ROUTE_PATHS.PRODUCTS}?sort=featured`}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-accent-hover"
-            >
-              Browse catalogue
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionShell eyebrow="Collections" title="Shop by" accentWord="category" viewAll={{ label: 'View all', to: ROUTE_PATHS.PRODUCTS }}>
+          <div className="grid [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))] gap-5">
             {loading
-              ? [1, 2, 3, 4].map((n) => (
-                  <div key={n} className="overflow-hidden rounded-card border border-border bg-canvas">
-                    <Skeleton className="aspect-[4/3] w-full rounded-none" />
-                    <div className="space-y-2 p-4">
-                      <Skeleton className="h-3 w-1/3" />
-                      <Skeleton className="h-5 w-3/4" />
-                      <Skeleton className="h-4 w-1/2" />
-                    </div>
-                  </div>
-                ))
-              : collections.featured.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
+              ? [1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-72 w-full rounded-[24px]" />)
+              : categories.map((category) => <CategoryCard key={category.id} category={category} />)}
           </div>
-        </div>
-      </section>
+        </SectionShell>
 
-      {/* Best Sellers / New Arrivals Tabs */}
-      <section className="container py-16 sm:py-20">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent-hover">
-              Trending Now
-            </p>
-            <h2 className="mt-2 font-heading text-2xl font-extrabold text-ink sm:text-3xl">
-              Popular &amp; Newly Added
-            </h2>
+        <SectionShell eyebrow="Curated" title="Featured print" accentWord="essentials" viewAll={{ label: 'Browse catalogue', to: `${ROUTE_PATHS.PRODUCTS}?sort=featured` }}>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {loading
+              ? [1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-80 w-full rounded-[24px]" />)
+              : collections.featured.map((product) => <ProductCard key={product.id} product={product} />)}
           </div>
+        </SectionShell>
 
-          <div
-            role="tablist"
-            aria-label="Product highlights"
-            className="inline-flex rounded-control border border-border bg-surface p-1"
-          >
-            {[
-              { id: 'best_sellers', label: 'Best Sellers' },
-              { id: 'new_arrivals', label: 'New Arrivals' },
-            ].map((tab) => (
+        <SectionShell eyebrow="Trending now" title="Popular and" accentWord="new">
+          <div className="flex flex-wrap rounded-full bg-surface/60 p-1" role="tablist" aria-label="Product highlights">
+            {[{ id: 'best_sellers', label: 'Best Sellers' }, { id: 'new_arrivals', label: 'New Arrivals' }].map((tab) => (
               <button
                 key={tab.id}
-                role="tab"
                 type="button"
+                role="tab"
                 aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`rounded-[0.45rem] px-4 py-1.5 text-sm font-medium transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-ink text-surface'
-                    : 'text-muted hover:text-ink'
-                }`}
+                className={`min-h-11 rounded-full px-5 text-sm font-bold ${activeTab === tab.id ? 'bg-ink text-cream' : 'text-ink'}`}
               >
                 {tab.label}
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {loading
-            ? [1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-80 w-full rounded-card" />)
-            : tabProducts.map((product) => <ProductCard key={product.id} product={product} />)}
-        </div>
-      </section>
-
-      {/* Printing Services */}
-      <section className="border-t border-border bg-surface py-16 sm:py-20">
-        <div className="container">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent-hover">
-              Capabilities
-            </p>
-            <h2 className="mt-2 font-heading text-2xl font-extrabold text-ink sm:text-3xl">
-              Full-Spectrum Printing Services
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-muted sm:text-base">
-              Whether you need 100 visiting cards tomorrow or a nationwide corporate campaign,
-              ColorMatic matches your project to the right press and finish.
-            </p>
+          <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {loading
+              ? [1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-80 w-full rounded-[24px]" />)
+              : tabProducts.map((product) => <ProductCard key={product.id} product={product} />)}
           </div>
+        </SectionShell>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionShell eyebrow="Stock library" title="Finishes" accentWord="& stocks">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5">
+            {FINISHES.map((finish) => (
+              <Card key={finish.name} padded={false} className="rounded-[24px] border-white/70 bg-surface/90 p-3">
+                <div className={`aspect-[4/3] rounded-2xl ${finish.className}`} />
+                <h3 className="mt-4 px-1 font-heading text-base font-bold">{finish.name}</h3>
+                <p className="mt-1 px-1 pb-2 text-xs leading-relaxed text-muted">{finish.description}</p>
+              </Card>
+            ))}
+          </div>
+        </SectionShell>
+
+        <SectionShell eyebrow="Capabilities" title="Full-spectrum" accentWord="printing" description="From short-run digital jobs to large-format production and finishing.">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PRINTING_SERVICES.map((service) => {
               const Icon = service.icon;
               return (
-                <Card key={service.title} hover className="flex flex-col">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-control bg-accent-soft text-accent-hover">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="mt-5 font-heading text-base font-bold text-ink">{service.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">{service.description}</p>
+                <Card key={service.title} hover className="rounded-[24px] border-white/70 bg-surface/90">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-cream"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  <h3 className="mt-5 font-heading text-xl font-bold">{service.title}</h3>
+                  <p className="mt-2 text-sm leading-[1.6] text-muted">{service.description}</p>
                 </Card>
               );
             })}
           </div>
-        </div>
-      </section>
+        </SectionShell>
 
-      {/* How Ordering Works */}
-      <section className="container py-16 sm:py-20">
-        <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-widest text-accent-hover">
-            Simple Workflow
-          </p>
-          <h2 className="mt-2 font-heading text-2xl font-extrabold text-ink sm:text-3xl">
-            How Ordering Works
-          </h2>
-        </div>
-
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {ORDER_STEPS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.step}
-                initial="hidden"
-                whileInView="visible"
-                viewport={{ once: true, amount: 0.2 }}
-                variants={fadeUp}
-                className="rounded-card border border-border bg-surface p-6"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-heading text-xs font-bold tracking-widest text-accent-hover">
-                    STEP {item.step}
-                  </span>
-                  <Icon className="h-4 w-4 text-muted" aria-hidden="true" />
-                </div>
-                <h3 className="mt-4 font-heading text-base font-bold text-ink">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{item.description}</p>
-              </motion.div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Why Choose ColorMatic */}
-      <section className="bg-ink py-16 text-surface sm:py-20">
-        <div className="container">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-accent">
-              Why ColorMatic
-            </p>
-            <h2 className="mt-2 font-heading text-2xl font-extrabold text-surface sm:text-3xl">
-              Built for teams who care about how their brand feels in hand.
-            </h2>
+        <SectionShell variant="dark" eyebrow="How ordering works" title="From artwork to" accentWord="delivery">
+          <div className="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-10 hidden border-t-2 border-dotted border-cream/35 lg:block" />
+            {ORDER_STEPS.map((step) => (
+              <div key={step.number} className="relative z-10">
+                <span className="flex h-20 items-center font-heading text-6xl font-extrabold text-cream [-webkit-text-stroke:1.5px_var(--color-cream)]">
+                  {step.number}
+                </span>
+                <span className="mt-2 block h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
+                <h3 className="mt-3 font-heading text-xl font-bold text-cream">{step.title}</h3>
+                <p className="mt-2 text-sm leading-[1.6] text-cream/80">{step.description}</p>
+              </div>
+            ))}
           </div>
+        </SectionShell>
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <SectionShell eyebrow="Why ColorMatic" title="Built for brands that" accentWord="care">
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {BENEFITS.map((benefit) => {
               const Icon = benefit.icon;
               return (
-                <div key={benefit.title} className="border-t border-surface/15 pt-5">
-                  <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
-                  <h3 className="mt-4 font-heading text-base font-bold text-surface">{benefit.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-surface/75">{benefit.description}</p>
+                <div key={benefit.title}>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-cream"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  <h3 className="mt-4 font-heading text-xl font-bold">{benefit.title}</h3>
+                  <p className="mt-2 text-sm leading-[1.6] text-muted">{benefit.description}</p>
                 </div>
               );
             })}
           </div>
-        </div>
-      </section>
+        </SectionShell>
 
-      {/* WhatsApp CTA */}
-      <section className="container py-16 sm:py-20">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-card border border-border bg-surface p-8 shadow-subtle sm:p-10 lg:flex-row lg:items-center">
-          <div className="max-w-2xl">
-            <h2 className="font-heading text-2xl font-extrabold text-ink sm:text-3xl">
-              Need custom dimensions, bulk pricing, or file guidance?
-            </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-muted sm:text-base">
-              Talk directly with our printing team on WhatsApp or explore our quotation-based
-              packaging and signage catalog.
-            </p>
+        <GlassPanel variant="dark" className="p-8 sm:p-10 lg:p-14">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="max-w-3xl">
+              <h2 className="font-heading text-[clamp(2rem,4vw,3.5rem)] font-extrabold leading-[0.95]">
+                Need a <span className="instrument-accent">custom quote</span>?
+              </h2>
+              <p className="mt-4 max-w-2xl text-base leading-[1.6] text-cream/80">Send dimensions, quantities and artwork guidance directly to our printing team.</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <a href={buildWhatsAppUrl('Hello ColorMatic! I need guidance on a custom print project.')} target="_blank" rel="noopener noreferrer">
+                <Button>Message on WhatsApp</Button>
+              </a>
+              <Link to={`${ROUTE_PATHS.PRODUCTS}?pricing=quotation`}><Button variant="secondary">Custom quote products</Button></Link>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <a
-              href={buildWhatsAppUrl(
-                'Assalam-o-Alaikum ColorMatic! I need guidance on a bulk or custom print project.'
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Button size="lg">
-                <MessageCircle className="h-4 w-4" />
-                Message on WhatsApp
-              </Button>
-            </a>
-            <Link to={`${ROUTE_PATHS.PRODUCTS}?pricing=quotation`}>
-              <Button variant="outline" size="lg">
-                Custom Quote Products
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
+        </GlassPanel>
+      </div>
     </>
   );
 }

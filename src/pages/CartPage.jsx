@@ -18,6 +18,7 @@ export default function CartPage() {
   const updateQuantity = useCartStore((state) => state.updateQuantity);
   const updateItemCustomization = useCartStore((state) => state.updateItemCustomization);
   const removeItem = useCartStore((state) => state.removeItem);
+  const validatePersistedCart = useCartStore((state) => state.validatePersistedCart);
   const subtotal = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + (Number(item.estimatedLineTotal) || 0), 0)
   );
@@ -31,6 +32,23 @@ export default function CartPage() {
   const [editingItem, setEditingItem] = useState(null);
   const [editOptions, setEditOptions] = useState({});
   const [editArtwork, setEditArtwork] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    validatePersistedCart()
+      .then((result) => {
+        if (active && result.removedCount > 0) {
+          toast.info(`${result.removedCount} unavailable or outdated cart item${result.removedCount === 1 ? ' was' : 's were'} removed.`);
+        }
+      })
+      .catch((error) => {
+        if (active) toast.error(error?.message || 'Could not validate saved cart items.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [validatePersistedCart]);
 
   useEffect(() => {
     let active = true;

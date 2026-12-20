@@ -12,7 +12,7 @@ export function WhatsAppFab() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with ColorMatic on WhatsApp"
-      className="fixed bottom-5 right-5 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-[#246A49] px-4 text-sm font-medium text-white shadow-elevated transition-transform duration-200 hover:scale-[1.03] hover:bg-[#1E583C] focus-visible:outline-[#246A49]"
+      className="fixed bottom-4 right-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-cream shadow-elevated transition-transform duration-200 hover:-translate-y-0.5"
     >
       <MessageCircle className="h-5 w-5" aria-hidden="true" />
       <span className="hidden sm:inline">WhatsApp</span>

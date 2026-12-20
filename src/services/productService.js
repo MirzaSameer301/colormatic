@@ -1,5 +1,3 @@
-import { PREVIEW_PRODUCTS } from '@/data/previewCatalog';
-import { getDisplayStartingPrice } from '@/lib/pricingEngine';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 const PRODUCT_LIST_SELECT = `
@@ -36,85 +34,6 @@ const PRODUCT_DETAIL_SELECT = `
   product_customization_options(id, option_key, label, input_type, choices, is_required, applies_to, validation_rules, display_order)
 `;
 
-function filterSortPaginatePreview({
-  categorySlug,
-  search,
-  pricingMode,
-  availability,
-  minPrice,
-  maxPrice,
-  sort = 'featured',
-  page = 1,
-  pageSize = 9,
-}) {
-  let list = PREVIEW_PRODUCTS.filter((p) => p.is_active);
-
-  if (categorySlug) {
-    list = list.filter((p) => p.category?.slug === categorySlug);
-  }
-  if (pricingMode && pricingMode !== 'all') {
-    list = list.filter((p) => p.pricing_mode === pricingMode);
-  }
-  if (availability && availability !== 'all') {
-    list = list.filter((p) => p.availability_status === availability);
-  }
-  if (search && search.trim()) {
-    const q = search.trim().toLowerCase();
-    list = list.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        (p.short_description || '').toLowerCase().includes(q) ||
-        (p.category?.name || '').toLowerCase().includes(q)
-    );
-  }
-
-  const parsedMin = minPrice !== '' && minPrice !== null && minPrice !== undefined ? Number(minPrice) : null;
-  const parsedMax = maxPrice !== '' && maxPrice !== null && maxPrice !== undefined ? Number(maxPrice) : null;
-
-  if (Number.isFinite(parsedMin) || Number.isFinite(parsedMax)) {
-    list = list.filter((p) => {
-      const display = getDisplayStartingPrice(p);
-      if (!display) return false;
-      if (Number.isFinite(parsedMin) && display.price < parsedMin) return false;
-      if (Number.isFinite(parsedMax) && display.price > parsedMax) return false;
-      return true;
-    });
-  }
-
-  const sorted = [...list].sort((a, b) => {
-    switch (sort) {
-      case 'price_asc': {
-        const pa = getDisplayStartingPrice(a)?.price ?? Number.MAX_SAFE_INTEGER;
-        const pb = getDisplayStartingPrice(b)?.price ?? Number.MAX_SAFE_INTEGER;
-        return pa - pb;
-      }
-      case 'price_desc': {
-        const pa = getDisplayStartingPrice(a)?.price ?? -1;
-        const pb = getDisplayStartingPrice(b)?.price ?? -1;
-        return pb - pa;
-      }
-      case 'name_asc':
-        return a.name.localeCompare(b.name);
-      case 'newest':
-        return Number(b.is_new_arrival) - Number(a.is_new_arrival);
-      case 'featured':
-      default:
-        return (
-          Number(b.is_featured) - Number(a.is_featured) ||
-          Number(b.is_best_seller) - Number(a.is_best_seller)
-        );
-    }
-  });
-
-  const totalCount = sorted.length;
-  const safePage = Math.max(1, Number(page) || 1);
-  const start = (safePage - 1) * pageSize;
-  const items = sorted.slice(start, start + pageSize);
-
-  return { items, totalCount, page: safePage, pageSize };
-}
-
 export async function getProducts(filters = {}) {
   const {
     categorySlug,
@@ -130,8 +49,7 @@ export async function getProducts(filters = {}) {
   } = filters;
 
   if (!isSupabaseConfigured || !supabase) {
-    const result = filterSortPaginatePreview(filters);
-    return { ...result, source: 'preview', error: null };
+    return { items: [], totalCount: 0, page, pageSize, source: 'supabase', error: 'Supabase is not configured.' };
   }
 
   try {
@@ -151,13 +69,6 @@ export async function getProducts(filters = {}) {
         .maybeSingle();
 
       if (!cat) {
-        // Fallback to preview only when live catalog appears empty
-        const { count: liveCount } = await supabase
-          .from('products')
-          .select('id', { count: 'exact', head: true });
-        if (!liveCount) {
-          return { ...filterSortPaginatePreview(filters), source: 'preview', error: null };
-        }
         return { items: [], totalCount: 0, page, pageSize, source: 'supabase', error: null };
       }
       query = query.eq('category_id', cat.id);
@@ -209,25 +120,8 @@ export async function getProducts(filters = {}) {
     const { data, error, count } = await query;
 
     if (error) {
-      return {
-        ...filterSortPaginatePreview(filters),
-        source: 'preview',
-        error: error.message,
-      };
-    }
-
-    const hasActiveFilter = Boolean(
-      categorySlug ||
-        categoryId ||
-        (search && search.trim()) ||
-        (pricingMode && pricingMode !== 'all') ||
-        (availability && availability !== 'all') ||
-        minPrice ||
-        maxPrice
-    );
-
-    if ((!data || data.length === 0) && !hasActiveFilter) {
-      return { ...filterSortPaginatePreview(filters), source: 'preview', error: null };
+      console.error('Unable to load storefront products:', error);
+      return { items: [], totalCount: 0, page, pageSize, source: 'supabase', error: error.message };
     }
 
     return {
@@ -239,23 +133,14 @@ export async function getProducts(filters = {}) {
       error: null,
     };
   } catch (err) {
-    return {
-      ...filterSortPaginatePreview(filters),
-      source: 'preview',
-      error: err?.message || 'Unable to load products.',
-    };
+    console.error('Unable to load storefront products:', err);
+    return { items: [], totalCount: 0, page, pageSize, source: 'supabase', error: err?.message || 'Unable to load products.' };
   }
 }
 
 export async function getHomeCollections() {
   if (!isSupabaseConfigured || !supabase) {
-    return {
-      featured: PREVIEW_PRODUCTS.filter((p) => p.is_featured).slice(0, 4),
-      bestSellers: PREVIEW_PRODUCTS.filter((p) => p.is_best_seller).slice(0, 4),
-      newArrivals: PREVIEW_PRODUCTS.filter((p) => p.is_new_arrival).slice(0, 4),
-      source: 'preview',
-      error: null,
-    };
+    return { featured: [], bestSellers: [], newArrivals: [], source: 'supabase', error: 'Supabase is not configured.' };
   }
 
   try {
@@ -266,14 +151,12 @@ export async function getHomeCollections() {
       .order('created_at', { ascending: false })
       .limit(24);
 
-    if (error || !data || data.length === 0) {
-      return {
-        featured: PREVIEW_PRODUCTS.filter((p) => p.is_featured).slice(0, 4),
-        bestSellers: PREVIEW_PRODUCTS.filter((p) => p.is_best_seller).slice(0, 4),
-        newArrivals: PREVIEW_PRODUCTS.filter((p) => p.is_new_arrival).slice(0, 4),
-        source: 'preview',
-        error: error?.message || null,
-      };
+    if (error) {
+      console.error('Unable to load homepage collections:', error);
+      return { featured: [], bestSellers: [], newArrivals: [], source: 'supabase', error: error.message };
+    }
+    if (!data || data.length === 0) {
+      return { featured: [], bestSellers: [], newArrivals: [], source: 'supabase', error: null };
     }
 
     return {
@@ -284,40 +167,16 @@ export async function getHomeCollections() {
       error: null,
     };
   } catch (err) {
-    return {
-      featured: PREVIEW_PRODUCTS.filter((p) => p.is_featured).slice(0, 4),
-      bestSellers: PREVIEW_PRODUCTS.filter((p) => p.is_best_seller).slice(0, 4),
-      newArrivals: PREVIEW_PRODUCTS.filter((p) => p.is_new_arrival).slice(0, 4),
-      source: 'preview',
-      error: err?.message || null,
-    };
+    console.error('Unable to load homepage collections:', err);
+    return { featured: [], bestSellers: [], newArrivals: [], source: 'supabase', error: err?.message || 'Unable to load products.' };
   }
 }
 
 export async function getProductBySlug(slug) {
-  if (!slug) return { data: null, related: [], source: 'preview', error: 'Missing slug' };
-
-  const getPreviewDetail = () => {
-    const match = PREVIEW_PRODUCTS.find((p) => p.slug === slug) || null;
-    const related = match
-      ? PREVIEW_PRODUCTS.filter(
-          (p) => p.id !== match.id && p.category_id === match.category_id
-        ).slice(0, 4)
-      : [];
-    const fallbackRelated =
-      related.length < 3 && match
-        ? [
-            ...related,
-            ...PREVIEW_PRODUCTS.filter(
-              (p) => p.id !== match.id && !related.some((r) => r.id === p.id)
-            ),
-          ].slice(0, 4)
-        : related;
-    return { data: match, related: fallbackRelated, source: 'preview', error: null };
-  };
+  if (!slug) return { data: null, related: [], source: 'supabase', error: 'Missing slug' };
 
   if (!isSupabaseConfigured || !supabase) {
-    return getPreviewDetail();
+    return { data: null, related: [], source: 'supabase', error: 'Supabase is not configured.' };
   }
 
   try {
@@ -328,12 +187,12 @@ export async function getProductBySlug(slug) {
       .eq('is_active', true)
       .maybeSingle();
 
-    if (error || !data) {
-      const preview = getPreviewDetail();
-      if (!data && preview.data) {
-        return { ...preview, error: error?.message || null };
-      }
-      return { data: null, related: [], source: 'supabase', error: error?.message || null };
+    if (error) {
+      console.error('Unable to load product detail:', error);
+      return { data: null, related: [], source: 'supabase', error: error.message };
+    }
+    if (!data) {
+      return { data: null, related: [], source: 'supabase', error: null };
     }
 
     const sortedOptions = [...(data.product_customization_options || [])].sort(
@@ -370,7 +229,7 @@ export async function getProductBySlug(slug) {
       error: null,
     };
   } catch (err) {
-    const preview = getPreviewDetail();
-    return { ...preview, error: err?.message || null };
+    console.error('Unable to load product detail:', err);
+    return { data: null, related: [], source: 'supabase', error: err?.message || 'Unable to load product detail.' };
   }
 }

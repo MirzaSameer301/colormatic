@@ -17,11 +17,13 @@ import {
   YAxis,
 } from 'recharts';
 import { CalendarDays, RefreshCw } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { EmptyState, LoadingState, SeoHead } from '@/components/common';
 import { Badge, Button, Card, Input, Select } from '@/components/ui';
 import { getAdminDashboardAnalytics, getAnalyticsDateRange } from '@/services/analyticsService';
 import { formatCurrency } from '@/utils/formatCurrency';
+import { getNeedsConfirmationOrders } from '@/services/adminService';
 
 const emptyAnalytics = {
   kpis: { gross_order_value: 0, paid_revenue: 0, pending_payments: 0, cancelled_value: 0, refunded_amount: 0, total_orders: 0, cancelled_orders: 0, average_order_value: 0, pending_orders: 0, completed_orders: 0, total_products: 0 },
@@ -38,6 +40,7 @@ export default function AdminDashboardPage() {
   const [analytics, setAnalytics] = useState(emptyAnalytics);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [needsConfirmation, setNeedsConfirmation] = useState([]);
 
   const load = useCallback(async (selectedRange) => {
     setLoading(true); setError('');
@@ -47,6 +50,14 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => { load(range); }, [load, range]);
+
+  useEffect(() => {
+    let active = true;
+    getNeedsConfirmationOrders(5)
+      .then((orders) => active && setNeedsConfirmation(orders))
+      .catch(() => active && setNeedsConfirmation([]));
+    return () => { active = false; };
+  }, []);
 
   const applyRange = () => {
     try { const next = getAnalyticsDateRange(mode, customStart, customEnd); setRange(next); }
@@ -100,6 +111,26 @@ export default function AdminDashboardPage() {
 
       {loading ? <LoadingState fullScreen label="Loading analytics…" /> : error ? <Card className="mt-6"><EmptyState title="Analytics unavailable" description={error} /></Card> : (
         <>
+          {needsConfirmation.length > 0 && (
+            <section className="mt-6 rounded-card border border-warning/40 bg-warning-soft p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-warning">Needs confirmation</p>
+                  <h2 className="mt-1 font-heading text-lg font-bold text-ink">{needsConfirmation.length} new order{needsConfirmation.length === 1 ? '' : 's'} awaiting confirmation</h2>
+                </div>
+                <Link to="/admin/orders?status=awaiting_confirmation"><Button variant="outline" size="sm">View all</Button></Link>
+              </div>
+              <div className="mt-4 divide-y divide-warning/20">
+                {needsConfirmation.map((order) => (
+                  <Link key={order.id} to={`/admin/orders/${order.id}`} className="flex items-center justify-between gap-3 py-3">
+                    <div><p className="font-semibold text-ink">{order.order_number}</p><p className="text-xs text-muted">{order.customer_name}</p></div>
+                    <p className="font-semibold text-ink">{formatCurrency(order.total_amount)}</p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section aria-label="Key metrics" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{kpiCards.map(([label, value]) => <Card key={label}><p className="text-xs font-medium text-muted">{label}</p><p className="mt-2 font-heading text-xl font-extrabold text-ink">{value}</p></Card>)}</section>
 
           <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5"><Card><p className="text-xs text-muted">Pending payments</p><p className="mt-2 font-heading text-lg font-bold text-ink">{formatCurrency(kpis.pending_payments)}</p></Card><Card><p className="text-xs text-muted">Cancelled value</p><p className="mt-2 font-heading text-lg font-bold text-ink">{formatCurrency(kpis.cancelled_value)}</p></Card><Card><p className="text-xs text-muted">Refunded amount</p><p className="mt-2 font-heading text-lg font-bold text-ink">{formatCurrency(kpis.refunded_amount)}</p></Card><Card><p className="text-xs text-muted">Cancelled orders</p><p className="mt-2 font-heading text-lg font-bold text-ink">{kpis.cancelled_orders}</p></Card><Card><p className="text-xs text-muted">Paid + pending</p><p className="mt-2 font-heading text-lg font-bold text-ink">{formatCurrency(Number(kpis.paid_revenue) + Number(kpis.pending_payments))}</p></Card></section>

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
@@ -37,7 +37,7 @@ export function Modal({ open, onClose, title, description, size = 'md', classNam
           aria-modal="true"
           aria-label={title || 'Dialog'}
         >
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -46,7 +46,7 @@ export function Modal({ open, onClose, title, description, size = 'md', classNam
             onClick={onClose}
             aria-hidden="true"
           />
-          <motion.div
+          <m.div
             initial={{ opacity: 0, scale: 0.97, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
@@ -72,7 +72,7 @@ export function Modal({ open, onClose, title, description, size = 'md', classNam
               </button>
             </div>
             <div className="overflow-y-auto px-6 py-5">{children}</div>
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>

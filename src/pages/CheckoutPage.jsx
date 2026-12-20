@@ -37,6 +37,7 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const items = useCartStore((state) => state.items);
   const clearCart = useCartStore((state) => state.clearCart);
+  const validatePersistedCart = useCartStore((state) => state.validatePersistedCart);
   const subtotal = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + (Number(item.estimatedLineTotal) || 0), 0)
   );
@@ -54,6 +55,23 @@ export default function CheckoutPage() {
   });
   const [extraArtwork, setExtraArtwork] = useState(null);
   const [submitError, setSubmitError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    validatePersistedCart()
+      .then((result) => {
+        if (active && result.removedCount > 0) {
+          toast.info(`${result.removedCount} unavailable or outdated cart item${result.removedCount === 1 ? ' was' : 's were'} removed.`);
+        }
+      })
+      .catch((error) => {
+        if (active) toast.error(error?.message || 'Could not validate saved cart items.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [validatePersistedCart]);
 
   useEffect(() => {
     let active = true;
@@ -114,6 +132,14 @@ export default function CheckoutPage() {
 
   const onSubmit = async (values) => {
     setSubmitError('');
+
+    const cartCheck = await validatePersistedCart();
+    if (cartCheck.removedCount > 0) {
+      const msg = 'Unavailable or outdated cart items were removed. Review your cart before continuing.';
+      setSubmitError(msg);
+      toast.error(msg);
+      return;
+    }
 
     // Validate minimum order quantities locally before calling server
     for (const item of items) {
@@ -269,7 +295,7 @@ export default function CheckoutPage() {
                       <input
                         type="radio"
                         value={method.id}
-                        className="mt-1 h-4 w-4 accent-[#C76B42]"
+                        className="mt-1 h-4 w-4 accent-accent"
                         {...register('payment_method')}
                       />
                       <div>
@@ -296,7 +322,7 @@ export default function CheckoutPage() {
               <label className="flex cursor-pointer items-start gap-3 border-t border-border pt-4">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 rounded accent-[#C76B42]"
+                  className="mt-0.5 h-4 w-4 rounded accent-accent"
                   {...register('terms_accepted')}
                 />
                 <span className="text-xs leading-relaxed text-muted">

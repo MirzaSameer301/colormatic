@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, m } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-export function Drawer({ open, onClose, title, side = 'right', className, children }) {
+export function Drawer({ open, onClose, title, side = 'right', variant = 'light', className, children }) {
   useEffect(() => {
     if (!open) return undefined;
 
@@ -32,7 +32,7 @@ export function Drawer({ open, onClose, title, side = 'right', className, childr
           aria-modal="true"
           aria-label={title || 'Drawer'}
         >
-          <motion.div
+          <m.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -41,13 +41,14 @@ export function Drawer({ open, onClose, title, side = 'right', className, childr
             onClick={onClose}
             aria-hidden="true"
           />
-          <motion.aside
+          <m.aside
             initial={{ x: isLeft ? '-100%' : '100%' }}
             animate={{ x: 0 }}
             exit={{ x: isLeft ? '-100%' : '100%' }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ type: 'spring', stiffness: 330, damping: 30, mass: 0.72 }}
             className={cn(
-              'relative z-10 flex h-full w-full max-w-sm flex-col bg-surface shadow-elevated',
+              'relative z-10 flex h-full w-full max-w-sm flex-col shadow-elevated',
+              variant === 'dark' ? 'glass-dark text-cream' : 'glass-solid text-ink',
               isLeft ? 'mr-auto border-r border-border' : 'ml-auto border-l border-border',
               className
             )}
@@ -64,7 +65,7 @@ export function Drawer({ open, onClose, title, side = 'right', className, childr
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5">{children}</div>
-          </motion.aside>
+          </m.aside>
         </div>
       )}
     </AnimatePresence>

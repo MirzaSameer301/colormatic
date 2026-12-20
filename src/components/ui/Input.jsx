@@ -25,7 +25,7 @@ export const Input = forwardRef(function Input(
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? errorId : hint ? hintId : undefined}
         className={cn(
-          'w-full h-11 rounded-control border bg-surface px-3.5 text-sm text-ink placeholder:text-muted/80 transition-colors duration-150',
+          'w-full h-12 rounded-2xl border bg-surface px-4 text-base text-ink placeholder:text-muted transition-colors duration-150',
           'hover:border-border-strong focus:border-accent-hover focus:outline-none',
           error ? 'border-danger focus:border-danger' : 'border-border',
           'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted',

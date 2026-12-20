@@ -1,4 +1,5 @@
 import { BrowserRouter } from 'react-router-dom';
+import { LazyMotion, domMax } from 'framer-motion';
 import { HelmetProvider } from 'react-helmet-async';
 import { Toaster } from 'sonner';
 import { ErrorBoundary } from '@/components/common';
@@ -9,15 +10,17 @@ export default function App() {
     <ErrorBoundary>
       <HelmetProvider>
         <BrowserRouter>
-          <AppRoutes />
-          <Toaster
-            position="top-right"
-            richColors
-            closeButton
-            toastOptions={{
-              className: 'font-sans text-sm',
-            }}
-          />
+          <LazyMotion features={domMax} strict>
+            <AppRoutes />
+            <Toaster
+              position="top-right"
+              richColors
+              closeButton
+              toastOptions={{
+                className: 'font-sans text-sm',
+              }}
+            />
+          </LazyMotion>
         </BrowserRouter>
       </HelmetProvider>
     </ErrorBoundary>

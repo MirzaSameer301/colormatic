@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   FileText,
@@ -17,6 +17,9 @@ import { useUiStore } from '@/stores/useUiStore';
 import { Drawer } from '@/components/ui';
 import { cn } from '@/utils/cn';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { getAwaitingConfirmationCount, subscribeToAdminOrders } from '@/services/adminService';
+import { toast } from 'sonner';
+import { PageBackground } from '@/components/common';
 
 const ICON_MAP = {
   LayoutDashboard,
@@ -27,7 +30,7 @@ const ICON_MAP = {
   Settings,
 };
 
-function SidebarLinks({ onNavigate, onLogout, profile }) {
+function SidebarLinks({ onNavigate, onLogout, profile, awaitingCount }) {
   return (
     <div className="flex h-full flex-col">
     <nav aria-label="Admin navigation" className="flex flex-col gap-1">
@@ -48,7 +51,12 @@ function SidebarLinks({ onNavigate, onLogout, profile }) {
             }
           >
             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{item.label}</span>
+            <span className="flex-1">{item.label}</span>
+            {item.to === ROUTE_PATHS.ADMIN_ORDERS && awaitingCount > 0 && (
+              <span className="rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold text-white">
+                {awaitingCount}
+              </span>
+            )}
           </NavLink>
         );
       })}
@@ -81,6 +89,34 @@ export function AdminLayout() {
   const signOut = useAuthStore((state) => state.signOut);
   const adminSidebarOpen = useUiStore((state) => state.adminSidebarOpen);
   const setAdminSidebarOpen = useUiStore((state) => state.setAdminSidebarOpen);
+  const [awaitingCount, setAwaitingCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const count = await getAwaitingConfirmationCount();
+        if (active) setAwaitingCount(count);
+      } catch {
+        // Polling remains the fallback if the initial count fails.
+      }
+    };
+
+    refresh();
+    const poll = window.setInterval(refresh, 30000);
+    const channel = subscribeToAdminOrders((payload) => {
+      if (payload.eventType === 'INSERT') {
+        toast.info(`New order received: ${payload.new?.order_number || 'New order'}`);
+      }
+      refresh();
+    });
+
+    return () => {
+      active = false;
+      window.clearInterval(poll);
+      channel?.unsubscribe?.();
+    };
+  }, []);
 
   const breadcrumbs = useMemo(() => {
     const segment = location.pathname.split('/').filter(Boolean).at(-1) || 'dashboard';
@@ -99,6 +135,7 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-canvas text-ink">
+      <PageBackground />
       <aside className="hidden w-64 shrink-0 border-r border-border bg-surface lg:flex lg:flex-col">
         <div className="flex h-16 items-center gap-2.5 border-b border-border px-5">
           <span className="flex h-8 w-8 items-center justify-center rounded-control bg-ink text-xs font-bold text-surface">
@@ -110,7 +147,7 @@ export function AdminLayout() {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-4">
-          <SidebarLinks />
+          <SidebarLinks awaitingCount={awaitingCount} />
         </div>
         <div className="border-t border-border p-4">
           <div className="mb-3 rounded-control border border-border bg-canvas px-3 py-2.5">
@@ -144,6 +181,7 @@ export function AdminLayout() {
           onNavigate={() => setAdminSidebarOpen(false)}
           onLogout={handleLogout}
           profile={profile}
+          awaitingCount={awaitingCount}
         />
       </Drawer>
 

@@ -1,4 +1,3 @@
-import { PREVIEW_SITE_SETTINGS } from '@/data/previewCatalog';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 /**
@@ -6,7 +5,7 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
  */
 export async function getPublicSiteSettings() {
   if (!isSupabaseConfigured || !supabase) {
-    return { data: PREVIEW_SITE_SETTINGS, source: 'preview', error: null };
+    return { data: {}, source: 'supabase', error: 'Supabase is not configured.' };
   }
 
   try {
@@ -15,15 +14,12 @@ export async function getPublicSiteSettings() {
       .select('key, value')
       .eq('is_public', true);
 
-    if (error || !data || data.length === 0) {
-      return {
-        data: PREVIEW_SITE_SETTINGS,
-        source: 'preview',
-        error: error?.message || null,
-      };
+    if (error) {
+      console.error('Unable to load public site settings:', error);
+      return { data: {}, source: 'supabase', error: error.message };
     }
 
-    const merged = { ...PREVIEW_SITE_SETTINGS };
+    const merged = {};
     for (const row of data) {
       if (row.key && row.value) {
         merged[row.key] = { ...(merged[row.key] || {}), ...row.value };
@@ -32,10 +28,7 @@ export async function getPublicSiteSettings() {
 
     return { data: merged, source: 'supabase', error: null };
   } catch (err) {
-    return {
-      data: PREVIEW_SITE_SETTINGS,
-      source: 'preview',
-      error: err?.message || null,
-    };
+    console.error('Unable to load public site settings:', err);
+    return { data: {}, source: 'supabase', error: err?.message || 'Unable to load settings.' };
   }
 }

@@ -19,13 +19,13 @@ import { ROUTE_PATHS } from '@/routes/routePaths';
 import { formatCurrency } from '@/utils/formatCurrency';
 
 const SWATCHES = [
-  { name: 'Background', hex: '#F8F7F4', className: 'bg-canvas border border-border-strong' },
-  { name: 'Surface', hex: '#FFFFFF', className: 'bg-surface border border-border' },
-  { name: 'Primary Ink', hex: '#20211F', className: 'bg-ink' },
-  { name: 'Secondary Text', hex: '#656660', className: 'bg-muted' },
-  { name: 'Accent', hex: '#C76B42', className: 'bg-accent' },
-  { name: 'Accent Hover', hex: '#A8532F', className: 'bg-accent-hover' },
-  { name: 'Borders', hex: '#E8E6E0', className: 'bg-border border border-border-strong' },
+  { name: 'Background', token: 'canvas', className: 'bg-canvas border border-border-strong' },
+  { name: 'Surface', token: 'surface', className: 'bg-surface border border-border' },
+  { name: 'Primary Ink', token: 'ink', className: 'bg-ink' },
+  { name: 'Secondary Text', token: 'muted', className: 'bg-muted' },
+  { name: 'Accent', token: 'accent', className: 'bg-accent' },
+  { name: 'Accent Hover', token: 'accent-hover', className: 'bg-accent-hover' },
+  { name: 'Borders', token: 'border', className: 'bg-border border border-border-strong' },
 ];
 
 /**
@@ -52,7 +52,7 @@ export default function FoundationPreviewPage() {
               ColorMatic design tokens & core UI foundation
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-              This preview verifies ColorMatic’s palette, Manrope/Inter typography, accessible
+              This preview verifies ColorMatic’s palette, Syne/Inter typography, accessible
               primitives, responsive layouts, and routing before connecting Supabase in Phase 2 and
               building the storefront homepage in Phase 3.
             </p>
@@ -78,7 +78,7 @@ export default function FoundationPreviewPage() {
               <Palette className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
               <div>
                 <p className="font-heading text-sm font-semibold text-ink">Color & Type System</p>
-                <p className="mt-1 text-xs text-muted">Manrope headings, Inter body, warm editorial palette.</p>
+                <p className="mt-1 text-xs text-muted">Syne headings, Inter body, bold editorial palette.</p>
               </div>
             </Card>
             <Card className="flex items-start gap-3">
@@ -117,7 +117,7 @@ export default function FoundationPreviewPage() {
               <div key={swatch.name} className="rounded-card border border-border bg-surface p-3">
                 <div className={`h-14 w-full rounded-control ${swatch.className}`} />
                 <p className="mt-3 text-xs font-semibold text-ink">{swatch.name}</p>
-                <p className="text-xs text-muted">{swatch.hex}</p>
+                <p className="text-xs text-muted">{swatch.token}</p>
               </div>
             ))}
           </div>

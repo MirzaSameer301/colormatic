@@ -1,10 +1,12 @@
 import { Link, Outlet } from 'react-router-dom';
 import { SITE_CONFIG } from '@/config/site';
 import { ROUTE_PATHS } from '@/routes/routePaths';
+import { PageBackground } from '@/components/common';
 
 export function AuthLayout() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-12">
+      <PageBackground />
       <Link
         to={ROUTE_PATHS.HOME}
         className="mb-8 flex items-center gap-2.5 font-heading text-xl font-extrabold tracking-tight text-ink"

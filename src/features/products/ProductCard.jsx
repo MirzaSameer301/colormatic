@@ -22,9 +22,9 @@ export function ProductCard({ product }) {
   return (
     <Link
       to={getProductPath(product.slug)}
-      className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-border-strong hover:shadow-card"
+      className="group relative flex flex-col overflow-hidden rounded-[24px] border border-white/70 bg-surface/90 p-3 transition-transform duration-300 ease-smooth hover:-translate-y-[6px]"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-surface-muted">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surface-muted">
         <img
           src={imageUrl}
           alt={primaryImage?.alt_text || product.name}
@@ -33,18 +33,18 @@ export function ProductCard({ product }) {
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {isQuote ? (
-            <Badge variant="warning" className="bg-surface/95 backdrop-blur-sm">
+            <Badge variant="warning" className="bg-surface/95">
               Custom Quote
             </Badge>
           ) : primaryBadge ? (
-            <Badge variant="solid" className="border-ink/90 bg-ink/90 backdrop-blur-sm">
+            <Badge variant="solid" className="border-ink/90 bg-ink">
               {primaryBadge}
             </Badge>
           ) : null}
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
+      <div className="flex flex-1 flex-col px-1 pb-2 pt-4">
         {product.category?.name && (
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             {product.category.name}
@@ -95,6 +95,9 @@ export function ProductCard({ product }) {
           </span>
         </div>
       </div>
+      <span className="absolute bottom-3 left-3 right-3 translate-y-[calc(100%+1rem)] rounded-full bg-ink px-4 py-3 text-center text-sm font-bold text-cream transition-transform duration-200 group-hover:translate-y-0">
+        Customize
+      </span>
     </Link>
   );
 }

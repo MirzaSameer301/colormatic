@@ -156,7 +156,8 @@ export async function getAdminOrders({ search = '', orderStatus = 'all', payment
   const db = requireSupabase();
   let query = db.from('orders').select('*', { count: 'exact' });
   if (search.trim()) query = query.or(`order_number.ilike.%${search.trim()}%,customer_name.ilike.%${search.trim()}%,phone.ilike.%${search.trim()}%`);
-  if (orderStatus !== 'all') query = query.eq('order_status', orderStatus);
+  if (orderStatus === 'awaiting_confirmation') query = query.eq('order_status', 'order_placed');
+  else if (orderStatus !== 'all') query = query.eq('order_status', orderStatus);
   if (paymentStatus !== 'all') query = query.eq('payment_status', paymentStatus);
   if (dateFrom) query = query.gte('created_at', `${dateFrom}T00:00:00Z`);
   if (dateTo) query = query.lte('created_at', `${dateTo}T23:59:59Z`);
@@ -165,6 +166,75 @@ export async function getAdminOrders({ search = '', orderStatus = 'all', payment
   const { data, error, count } = await query;
   if (error) throw error;
   return { items: data || [], totalCount: count || 0 };
+}
+
+export async function getAwaitingConfirmationCount() {
+  const db = requireSupabase();
+  const { count, error } = await db
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .eq('order_status', 'order_placed');
+  if (error) throw error;
+  return count || 0;
+}
+
+export async function getNeedsConfirmationOrders(limit = 5) {
+  const db = requireSupabase();
+  const { data, error } = await db
+    .from('orders')
+    .select('id, order_number, customer_name, phone, total_amount, created_at')
+    .eq('order_status', 'order_placed')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) throw error;
+  return data || [];
+}
+
+export function subscribeToAdminOrders(callback) {
+  const db = requireSupabase();
+  return db
+    .channel('admin-order-events')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, callback)
+    .subscribe();
+}
+
+export async function confirmAwaitingOrder(orderId) {
+  const db = requireSupabase();
+  const { data, error } = await db.rpc('confirm_order_for_admin', { p_order_id: orderId });
+  if (error) throw error;
+  return data;
+}
+
+export async function cancelAwaitingOrder(orderId, reason) {
+  const db = requireSupabase();
+  const { data, error } = await db.rpc('cancel_order_for_admin', {
+    p_order_id: orderId,
+    p_reason: reason,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function markOrderMessageMessaged(orderId, templateType, messageSnapshot) {
+  const db = requireSupabase();
+  const { data, error } = await db.rpc('mark_order_message_messaged', {
+    p_order_id: orderId,
+    p_template_type: templateType,
+    p_message_snapshot: messageSnapshot,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function getOrderMessageLogs(orderId) {
+  const db = requireSupabase();
+  const { data, error } = await db
+    .from('admin_order_message_logs')
+    .select('id, template_type, message_snapshot, marked_by, created_at')
+    .eq('order_id', orderId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data || [];
 }
 
 export async function getAdminOrder(id) {
@@ -190,6 +260,7 @@ export async function updateAdminOrder(id, payload) {
   const { data, error } = await db.from('orders').update(values).eq('id', id).select().single();
   if (error) throw error;
   await logAdminAction('order_updated', 'order', id, values);
+
   return data;
 }
 

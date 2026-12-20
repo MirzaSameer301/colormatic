@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
-import { EmptyState, PreviewDataBanner, SeoHead } from '@/components/common';
+import { EmptyState, SeoHead } from '@/components/common';
 import { Button, Drawer, Select, Skeleton } from '@/components/ui';
 import { SITE_CONFIG } from '@/config/site';
 import { FilterSidebar } from '@/features/products/FilterSidebar';
@@ -29,8 +29,9 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [isPreview, setIsPreview] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [catalogueError, setCatalogueError] = useState('');
+  const [retryKey, setRetryKey] = useState(0);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const activeCategorySlug = routeCategorySlug || searchParams.get('category') || '';
@@ -65,15 +66,19 @@ export default function ProductsPage() {
     getActiveCategories().then((res) => {
       if (!active) return;
       setCategories(res.data || []);
+      if (res.error) setCatalogueError(res.error);
+    }).catch((err) => {
+      if (active) setCatalogueError(err?.message || 'Unable to load categories.');
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [retryKey]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setCatalogueError('');
     getProducts({
       categorySlug: activeCategorySlug,
       search: initialQuery,
@@ -88,13 +93,13 @@ export default function ProductsPage() {
       if (!active) return;
       setProducts(res.items || []);
       setTotalCount(res.totalCount || 0);
-      setIsPreview(res.source === 'preview');
+      setCatalogueError(res.error || '');
       setLoading(false);
     });
     return () => {
       active = false;
     };
-  }, [activeCategorySlug, initialQuery, pricingMode, availability, minPrice, maxPrice, sort, page]);
+  }, [activeCategorySlug, initialQuery, pricingMode, availability, minPrice, maxPrice, sort, page, retryKey]);
 
   const activeCategory = useMemo(
     () => categories.find((c) => c.slug === activeCategorySlug) || null,
@@ -185,7 +190,6 @@ export default function ProductsPage() {
         canonicalPath={canonicalPath}
         jsonLd={breadcrumbJsonLd}
       />
-      <PreviewDataBanner show={!loading && isPreview} />
 
       <section className="border-b border-border bg-surface py-10 sm:py-12">
         <div className="container">
@@ -276,7 +280,14 @@ export default function ProductsPage() {
               )}
             </div>
 
-            {loading ? (
+            {catalogueError ? (
+              <EmptyState
+                icon={Search}
+                title="Could not load products"
+                description="Please check your connection and try again."
+                action={<Button onClick={() => setRetryKey((value) => value + 1)}>Retry</Button>}
+              />
+            ) : loading ? (
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {[1, 2, 3, 4, 5, 6].map((n) => (
                   <div key={n} className="overflow-hidden rounded-card border border-border bg-surface">

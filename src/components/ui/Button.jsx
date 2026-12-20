@@ -1,14 +1,14 @@
 import { forwardRef } from 'react';
-import { Loader2 } from 'lucide-react';
+import { ArrowRight, Loader2 } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-accent text-accent-ink hover:bg-accent-hover shadow-subtle disabled:bg-accent/50',
+    'bg-ink text-cream hover:bg-plum shadow-subtle disabled:bg-ink/40',
   secondary:
-    'bg-ink text-surface hover:bg-ink/90 shadow-subtle disabled:bg-ink/40',
+    'bg-ink text-cream hover:bg-plum shadow-subtle disabled:bg-ink/40',
   outline:
-    'bg-surface text-ink border border-border-strong hover:bg-surface-muted disabled:text-muted',
+    'bg-surface text-ink border border-border-strong hover:bg-white disabled:text-muted',
   ghost:
     'bg-transparent text-ink hover:bg-surface-muted disabled:text-muted',
   danger:
@@ -43,7 +43,7 @@ export const Button = forwardRef(function Button(
       type={type}
       disabled={isDisabled}
       className={cn(
-        'inline-flex items-center justify-center rounded-control font-medium transition-colors duration-200 ease-smooth select-none whitespace-nowrap disabled:cursor-not-allowed',
+        'group inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 font-heading text-sm font-bold transition-[transform,background-color,color] duration-200 ease-smooth select-none whitespace-nowrap hover:-translate-y-0.5 disabled:cursor-not-allowed',
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,
         SIZE_CLASSES[size] || SIZE_CLASSES.md,
         className
@@ -52,6 +52,7 @@ export const Button = forwardRef(function Button(
     >
       {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
       {children}
+      {!loading && <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />}
     </button>
   );
 });

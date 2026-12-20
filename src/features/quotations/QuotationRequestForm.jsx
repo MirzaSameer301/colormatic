@@ -276,7 +276,7 @@ export function QuotationRequestForm({ product }) {
           className="sm:w-auto"
         >
           <Button type="button" variant="outline" size="lg" className="w-full">
-            <MessageCircle className="h-4 w-4 text-[#246A49]" />
+            <MessageCircle className="h-4 w-4 text-success" />
             Ask on WhatsApp
           </Button>
         </a>

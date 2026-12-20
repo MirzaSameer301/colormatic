@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { Menu, MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
 import { CUSTOMER_NAV_LINKS } from '@/config/navigation';
 import { SITE_CONFIG } from '@/config/site';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useUiStore } from '@/stores/useUiStore';
 import { Drawer } from '@/components/ui';
 import { cn } from '@/utils/cn';
+import { buildWhatsAppUrl } from '@/utils/whatsapp';
+import { GlassPanel } from '@/components/ui';
 
 export function StoreHeader({ cartCount = 0 }) {
   const navigate = useNavigate();
@@ -28,27 +30,35 @@ export function StoreHeader({ cartCount = 0 }) {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="container flex h-16 items-center justify-between gap-4">
+    <header className="sticky top-4 z-40 px-4">
+      <GlassPanel
+        variant="light"
+        className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 rounded-full px-3 sm:px-4"
+      >
         <Link
           to={ROUTE_PATHS.HOME}
-          className="flex shrink-0 items-center gap-2.5 font-heading text-lg font-extrabold tracking-tight text-ink"
+          className={cn(
+            'flex shrink-0 items-center gap-2.5 font-heading text-lg font-extrabold tracking-tight text-ink'
+          )}
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-control bg-ink text-xs font-bold tracking-normal text-surface">
+          <span className={cn(
+            'flex h-8 w-8 items-center justify-center rounded-control text-xs font-bold tracking-normal',
+            'bg-ink text-surface'
+          )}>
             CM
           </span>
           <span>{SITE_CONFIG.name}</span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
           {CUSTOMER_NAV_LINKS.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
                 cn(
-                  'text-sm font-medium transition-colors',
-                  isActive ? 'text-accent-hover' : 'text-muted hover:text-ink'
+                  'rounded-full px-3 py-2 text-sm font-medium text-ink transition-colors',
+                  isActive ? 'bg-ink text-cream' : 'hover:bg-surface-muted'
                 )
               }
             >
@@ -58,12 +68,27 @@ export function StoreHeader({ cartCount = 0 }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <Link
+            to={ROUTE_PATHS.CONTACT}
+            className="hidden h-11 items-center rounded-full border border-ink/20 px-4 text-sm font-bold text-ink hover:bg-surface sm:inline-flex"
+          >
+            Contact
+          </Link>
+          <a
+            href={buildWhatsAppUrl('Hello ColorMatic, I would like to discuss a printing project.')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-cream transition-colors hover:bg-plum md:inline-flex"
+          >
+            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            WhatsApp quote
+          </a>
           <button
             type="button"
             onClick={() => setSearchOpen((prev) => !prev)}
             aria-label={searchOpen ? 'Close search bar' : 'Search products'}
             aria-expanded={searchOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-border bg-surface text-ink transition-colors hover:bg-surface-muted"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-ink transition-colors hover:bg-surface-muted"
           >
             {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
           </button>
@@ -71,12 +96,12 @@ export function StoreHeader({ cartCount = 0 }) {
           <Link
             to={ROUTE_PATHS.CART}
             aria-label={`Shopping cart${cartCount > 0 ? `, ${cartCount} items` : ''}`}
-            className="relative inline-flex h-10 items-center justify-center gap-1.5 rounded-control border border-border bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
+            className="relative inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-border bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-muted"
           >
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Cart</span>
             {cartCount > 0 && (
-              <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-semibold text-white">
+              <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-semibold text-cream">
                 {cartCount}
               </span>
             )}
@@ -86,12 +111,12 @@ export function StoreHeader({ cartCount = 0 }) {
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-control border border-border bg-surface text-ink transition-colors hover:bg-surface-muted md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-ink transition-colors hover:bg-surface-muted md:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
         </div>
-      </div>
+        </GlassPanel>
 
       {searchOpen && (
         <div className="border-t border-border bg-surface">
@@ -123,6 +148,7 @@ export function StoreHeader({ cartCount = 0 }) {
         onClose={() => setMobileMenuOpen(false)}
         title={SITE_CONFIG.name}
         side="right"
+        variant="dark"
       >
         <form onSubmit={handleSearchSubmit} className="mb-5 flex gap-2">
           <input

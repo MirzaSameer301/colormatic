@@ -1,6 +1,8 @@
 import { Component } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { GlassPanel } from '@/components/ui';
+import { PageBackground } from './PageBackground';
 
 export class ErrorBoundary extends Component {
   constructor(props) {
@@ -25,8 +27,9 @@ export class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-canvas px-4 py-16">
-          <div className="w-full max-w-md rounded-card border border-border bg-surface p-8 text-center shadow-card">
+        <div className="flex min-h-screen items-center justify-center px-4 py-16">
+          <PageBackground />
+          <GlassPanel variant="light" className="w-full max-w-md p-8 text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">
               <AlertTriangle className="h-6 w-6" aria-hidden="true" />
             </div>
@@ -37,7 +40,7 @@ export class ErrorBoundary extends Component {
             <Button className="mt-6 w-full" onClick={this.handleReload}>
               Return Home
             </Button>
-          </div>
+          </GlassPanel>
         </div>
       );
     }

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { calculateLinePricing, clampQuantity, getPrimaryImage, roundMoney } from '@/lib/pricingEngine';
+import { isUuid, validatePersistedCartItems } from '@/utils/cartValidation';
+import { supabase } from '@/lib/supabase';
 
 function buildCartItemKey({ productId, variantId, selectedOptions, artworkPath }) {
   const sortedOptions = Object.keys(selectedOptions || {})
@@ -28,6 +30,9 @@ export const useCartStore = create(
       items: [],
 
       addItem: ({ product, variant, selectedOptions = {}, quantity, artwork = null }) => {
+        if (!isUuid(product?.id) || (variant?.id && !isUuid(variant.id))) {
+          return { ok: false, error: 'This item is from an unavailable preview catalogue. Please refresh and choose a live product.' };
+        }
         if (!product || product.pricing_mode === 'quotation') {
           return { ok: false, error: 'Quotation-only products cannot be added to the cart.' };
         }
@@ -188,6 +193,12 @@ export const useCartStore = create(
       },
 
       clearCart: () => set({ items: [] }),
+
+      validatePersistedCart: async () => {
+        const result = await validatePersistedCartItems(get().items, supabase);
+        set({ items: result.validItems });
+        return result;
+      },
 
       getSubtotal: () =>
         roundMoney(

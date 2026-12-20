@@ -29,6 +29,15 @@ export default {
         },
         border: 'var(--color-border)',
         'border-strong': 'var(--color-border-strong)',
+        orange400: 'var(--color-orange-400)',
+        orange500: 'var(--color-orange-500)',
+        orange600: 'var(--color-orange-600)',
+        sun: 'var(--color-sun)',
+        plum: 'var(--color-plum)',
+        cream: 'var(--color-cream)',
+        'glass-light': 'var(--color-glass-light)',
+        'glass-dark': 'var(--color-glass-dark)',
+        'glass-solid': 'var(--color-glass-solid)',
         success: {
           DEFAULT: 'var(--color-success)',
           soft: 'var(--color-success-soft)',
@@ -43,8 +52,8 @@ export default {
         },
       },
       fontFamily: {
-        heading: ['Manrope', 'system-ui', '-apple-system', 'sans-serif'],
-        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        heading: ['Bricolage Grotesque Variable', 'Bricolage Grotesque', 'system-ui', 'sans-serif'],
+        sans: ['DM Sans Variable', 'DM Sans', 'system-ui', '-apple-system', 'sans-serif'],
       },
       borderRadius: {
         card: '0.875rem',

@@ -141,7 +141,7 @@ export default function HomePage() {
                 whileHover={{ rotate: 2 }}
                 whileTap={{ scale: 0.96 }}
                 aria-label="Search products"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-cream"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-white"
               >
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </m.button>
@@ -191,7 +191,7 @@ export default function HomePage() {
                 role="tab"
                 aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`min-h-11 rounded-full px-5 text-sm font-bold ${activeTab === tab.id ? 'bg-ink text-cream' : 'text-ink'}`}
+                className={`min-h-11 rounded-full px-5 text-sm font-bold ${activeTab === tab.id ? 'bg-ink text-white' : 'text-ink'}`}
               >
                 {tab.label}
               </button>
@@ -222,7 +222,7 @@ export default function HomePage() {
               const Icon = service.icon;
               return (
                 <Card key={service.title} hover className="rounded-[24px] border-white/70 bg-surface/90">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-cream"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-white"><Icon className="h-5 w-5" aria-hidden="true" /></span>
                   <h3 className="mt-5 font-heading text-xl font-bold">{service.title}</h3>
                   <p className="mt-2 text-sm leading-[1.6] text-muted">{service.description}</p>
                 </Card>
@@ -253,7 +253,7 @@ export default function HomePage() {
               const Icon = benefit.icon;
               return (
                 <div key={benefit.title}>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-cream"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-ink text-white"><Icon className="h-5 w-5" aria-hidden="true" /></span>
                   <h3 className="mt-4 font-heading text-xl font-bold">{benefit.title}</h3>
                   <p className="mt-2 text-sm leading-[1.6] text-muted">{benefit.description}</p>
                 </div>
@@ -265,10 +265,10 @@ export default function HomePage() {
         <GlassPanel variant="dark" className="p-8 sm:p-10 lg:p-14">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-3xl">
-              <h2 className="font-heading text-[clamp(2rem,4vw,3.5rem)] font-extrabold leading-[0.95]">
+              <h2 className="font-heading text-[clamp(2rem,4vw,3.5rem)] font-extrabold leading-[0.95] text-white">
                 Need a <span className="instrument-accent">custom quote</span>?
               </h2>
-              <p className="mt-4 max-w-2xl text-base leading-[1.6] text-cream/80">Send dimensions, quantities and artwork guidance directly to our printing team.</p>
+              <p className="mt-4 max-w-2xl text-base leading-[1.6] text-white/80">Send dimensions, quantities and artwork guidance directly to our printing team.</p>
             </div>
             <div className="flex flex-wrap gap-3">
               <a href={buildWhatsAppUrl('Hello ColorMatic! I need guidance on a custom print project.')} target="_blank" rel="noopener noreferrer">

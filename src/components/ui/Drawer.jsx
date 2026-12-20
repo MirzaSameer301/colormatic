@@ -53,13 +53,18 @@ export function Drawer({ open, onClose, title, side = 'right', variant = 'light'
               className
             )}
           >
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="font-heading text-base font-semibold text-ink">{title}</h2>
+            <div className={cn('flex items-center justify-between border-b px-5 py-4', variant === 'dark' ? 'border-white/15' : 'border-border')}>
+              <h2 className={cn('font-heading text-base font-semibold', variant === 'dark' ? 'text-white' : 'text-ink')}>{title}</h2>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close panel"
-                className="rounded-control p-1.5 text-muted transition-colors hover:bg-surface-muted hover:text-ink"
+                className={cn(
+                  'rounded-control p-1.5 transition-colors',
+                  variant === 'dark'
+                    ? 'text-white/80 hover:bg-white/15 hover:text-white'
+                    : 'text-muted hover:bg-surface-muted hover:text-ink'
+                )}
               >
                 <X className="h-5 w-5" />
               </button>

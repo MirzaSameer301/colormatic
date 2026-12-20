@@ -4,9 +4,9 @@ import { cn } from '@/utils/cn';
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-ink text-cream hover:bg-plum shadow-subtle disabled:bg-ink/40',
+    'bg-ink text-white hover:bg-plum shadow-subtle disabled:bg-ink/40',
   secondary:
-    'bg-ink text-cream hover:bg-plum shadow-subtle disabled:bg-ink/40',
+    'bg-ink text-white hover:bg-plum shadow-subtle disabled:bg-ink/40',
   outline:
     'bg-surface text-ink border border-border-strong hover:bg-white disabled:text-muted',
   ghost:

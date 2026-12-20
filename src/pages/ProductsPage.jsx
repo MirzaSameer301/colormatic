@@ -263,7 +263,7 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            <div className="mb-4 flex items-center justify-between text-xs text-muted">
+            <div id="products-results-grid" className="mb-4 flex scroll-mt-24 items-center justify-between text-xs text-muted">
               <p>
                 {loading
                   ? 'Loading products…'

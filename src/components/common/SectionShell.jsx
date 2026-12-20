@@ -25,19 +25,19 @@ export function SectionShell({
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div className="max-w-3xl">
             {eyebrow && (
-              <p className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.18em]">
-                <span className="h-1.5 w-1.5 rounded-full bg-ink" aria-hidden="true" />
+              <p className={`flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.18em] ${variant === 'dark' ? 'text-white' : 'text-ink'}`}>
+                <span className={`h-1.5 w-1.5 rounded-full ${variant === 'dark' ? 'bg-white' : 'bg-ink'}`} aria-hidden="true" />
                 {eyebrow}
               </p>
             )}
             {title && (
-              <h2 className="mt-3 font-heading text-[clamp(2rem,4vw,3.5rem)] font-extrabold leading-[0.95] tracking-[-0.03em]">
+              <h2 className={`mt-3 font-heading text-[clamp(2rem,4vw,3.5rem)] font-extrabold leading-[0.95] tracking-[-0.03em] ${variant === 'dark' ? 'text-white' : 'text-ink'}`}>
                 {title}{' '}
                 {accentWord && <span className="instrument-accent">{accentWord}</span>}
               </h2>
             )}
             {description && (
-              <p className={`mt-4 max-w-2xl text-base leading-[1.6] ${variant === 'dark' ? 'text-cream/80' : 'text-muted'}`}>
+              <p className={`mt-4 max-w-2xl text-base leading-[1.6] ${variant === 'dark' ? 'text-white/80' : 'text-muted'}`}>
                 {description}
               </p>
             )}
@@ -45,7 +45,7 @@ export function SectionShell({
           {viewAll && (
             <Link
               to={viewAll.to}
-              className="inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-ink/20 px-4 py-2 text-sm font-bold"
+              className={`inline-flex min-h-11 items-center gap-2 self-start rounded-full border px-4 py-2 text-sm font-bold ${variant === 'dark' ? 'border-white/25 text-white' : 'border-ink/20 text-ink'}`}
             >
               {viewAll.label}
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

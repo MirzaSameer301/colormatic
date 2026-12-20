@@ -57,8 +57,8 @@ export function StoreHeader({ cartCount = 0 }) {
               to={item.to}
               className={({ isActive }) =>
                 cn(
-                  'rounded-full px-3 py-2 text-sm font-medium text-ink transition-colors',
-                  isActive ? 'bg-ink text-cream' : 'hover:bg-surface-muted'
+                  'rounded-full px-3 py-2 text-sm font-medium transition-colors',
+                  isActive ? 'bg-ink text-white' : 'text-ink hover:bg-surface-muted'
                 )
               }
             >
@@ -78,9 +78,9 @@ export function StoreHeader({ cartCount = 0 }) {
             href={buildWhatsAppUrl('Hello ColorMatic, I would like to discuss a printing project.')}
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-cream transition-colors hover:bg-plum md:inline-flex"
+            className="hidden h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-white transition-colors hover:bg-plum md:inline-flex"
           >
-            <MessageCircle className="h-4 w-4" aria-hidden="true" />
+            <MessageCircle className="h-4 w-4 text-white" aria-hidden="true" />
             WhatsApp quote
           </a>
           <button
@@ -101,7 +101,7 @@ export function StoreHeader({ cartCount = 0 }) {
             <ShoppingBag className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Cart</span>
             {cartCount > 0 && (
-              <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-semibold text-cream">
+              <span className="ml-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-ink px-1.5 text-[11px] font-semibold text-white">
                 {cartCount}
               </span>
             )}
@@ -176,7 +176,7 @@ export function StoreHeader({ cartCount = 0 }) {
             className={({ isActive }) =>
               cn(
                 'rounded-control px-3 py-2.5 text-sm font-medium transition-colors',
-                isActive ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-surface-muted'
+                isActive ? 'bg-accent-soft text-accent-hover' : 'text-white hover:bg-white/15'
               )
             }
           >
@@ -190,7 +190,7 @@ export function StoreHeader({ cartCount = 0 }) {
               className={({ isActive }) =>
                 cn(
                   'rounded-control px-3 py-2.5 text-sm font-medium transition-colors',
-                  isActive ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-surface-muted'
+                  isActive ? 'bg-accent-soft text-accent-hover' : 'text-white hover:bg-white/15'
                 )
               }
             >
@@ -203,7 +203,7 @@ export function StoreHeader({ cartCount = 0 }) {
             className={({ isActive }) =>
               cn(
                 'rounded-control px-3 py-2.5 text-sm font-medium transition-colors',
-                isActive ? 'bg-accent-soft text-accent-hover' : 'text-ink hover:bg-surface-muted'
+                isActive ? 'bg-accent-soft text-accent-hover' : 'text-white hover:bg-white/15'
               )
             }
           >

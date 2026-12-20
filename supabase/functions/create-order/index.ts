@@ -191,6 +191,25 @@ Deno.serve(async (req) => {
     }
 
     const productMap = new Map(products.map((p) => [p.id, p]));
+    const variantIds = products
+      .flatMap((p) => (p.product_variants || []).map((v) => v.id))
+      .filter(Boolean);
+
+    const [prodCostsRes, varCostsRes] = await Promise.all([
+      admin.from('product_costs').select('product_id, cost_price').in('product_id', productIds),
+      variantIds.length > 0
+        ? admin.from('variant_costs').select('variant_id, cost_price').in('variant_id', variantIds)
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+
+    const costTrackingAvailable = !prodCostsRes.error && !varCostsRes.error;
+    const productCostMap = new Map(
+      (prodCostsRes.data || []).map((row) => [row.product_id, Number(row.cost_price) || 0])
+    );
+    const variantCostMap = new Map(
+      (varCostsRes.data || []).map((row) => [row.variant_id, Number(row.cost_price) || 0])
+    );
+
     let subtotal = 0;
     const orderItemsToInsert = [];
 
@@ -293,7 +312,7 @@ Deno.serve(async (req) => {
         }
       }
 
-      orderItemsToInsert.push({
+      const orderItemRow: Record<string, unknown> = {
         product_id: product.id,
         variant_id: variant?.id || null,
         product_name_snapshot: product.name,
@@ -304,7 +323,22 @@ Deno.serve(async (req) => {
         quantity: qty,
         unit_price: effectiveUnitWithFlat,
         line_total: lineTotal,
-      });
+      };
+
+      if (costTrackingAvailable) {
+        const unitCost = roundMoney(
+          Math.max(
+            0,
+            variant && variantCostMap.has(variant.id)
+              ? variantCostMap.get(variant.id)!
+              : productCostMap.get(product.id) ?? 0
+          )
+        );
+        orderItemRow.unit_cost_snapshot = unitCost;
+        orderItemRow.line_cost_total = roundMoney(unitCost * qty);
+      }
+
+      orderItemsToInsert.push(orderItemRow);
     }
 
     for (const artworkPath of orderArtworkPaths) {

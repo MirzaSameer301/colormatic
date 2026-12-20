@@ -36,6 +36,7 @@ export const Button = forwardRef(function Button(
   ref
 ) {
   const isDisabled = disabled || loading;
+  const isIcon = size === 'icon';
 
   return (
     <button
@@ -43,7 +44,7 @@ export const Button = forwardRef(function Button(
       type={type}
       disabled={isDisabled}
       className={cn(
-        'group inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 font-heading text-sm font-bold transition-[transform,background-color,color] duration-200 ease-smooth select-none whitespace-nowrap hover:-translate-y-0.5 disabled:cursor-not-allowed',
+        'group inline-flex shrink-0 items-center justify-center rounded-full font-heading text-sm font-bold transition-[transform,background-color,color] duration-200 ease-smooth select-none whitespace-nowrap hover:-translate-y-0.5 disabled:cursor-not-allowed',
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary,
         SIZE_CLASSES[size] || SIZE_CLASSES.md,
         className
@@ -52,7 +53,9 @@ export const Button = forwardRef(function Button(
     >
       {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
       {children}
-      {!loading && <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />}
+      {!loading && !isIcon && (
+        <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true" />
+      )}
     </button>
   );
 });

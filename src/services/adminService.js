@@ -60,14 +60,60 @@ export async function getAdminProducts({ search = '', categoryId = '', status = 
   query = query.order('created_at', { ascending: false }).range(from, from + pageSize - 1);
   const { data, error, count } = await query;
   if (error) throw error;
-  return { items: data || [], totalCount: count || 0 };
+
+  const products = data || [];
+  const productIds = products.map((p) => p.id);
+  const costMap = new Map();
+  if (productIds.length > 0) {
+    const { data: costs, error: costErr } = await db
+      .from('product_costs')
+      .select('product_id, cost_price')
+      .in('product_id', productIds);
+    if (!costErr && Array.isArray(costs)) {
+      costs.forEach((row) => costMap.set(row.product_id, row.cost_price));
+    }
+  }
+
+  return {
+    items: products.map((p) => ({
+      ...p,
+      cost_price: costMap.has(p.id) ? costMap.get(p.id) : null,
+    })),
+    totalCount: count || 0,
+  };
 }
 
 export async function getAdminProduct(id) {
   const db = requireSupabase();
   const { data, error } = await db.from('products').select(`*,category:categories(id,name),product_images(*),product_variants(*),product_customization_options(*)`).eq('id', id).single();
   if (error) throw error;
-  return data;
+
+  let productCost = null;
+  const variantCostMap = new Map();
+
+  const variantIds = (data.product_variants || []).map((v) => v.id).filter(Boolean);
+  const [prodCostRes, varCostRes] = await Promise.all([
+    db.from('product_costs').select('cost_price').eq('product_id', id).maybeSingle(),
+    variantIds.length > 0
+      ? db.from('variant_costs').select('variant_id, cost_price').in('variant_id', variantIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  if (!prodCostRes.error && prodCostRes.data) {
+    productCost = prodCostRes.data.cost_price;
+  }
+  if (!varCostRes.error && Array.isArray(varCostRes.data)) {
+    varCostRes.data.forEach((row) => variantCostMap.set(row.variant_id, row.cost_price));
+  }
+
+  return {
+    ...data,
+    cost_price: productCost,
+    product_variants: (data.product_variants || []).map((v) => ({
+      ...v,
+      cost_price: variantCostMap.has(v.id) ? variantCostMap.get(v.id) : null,
+    })),
+  };
 }
 
 export async function saveProduct(payload, id = null) {
@@ -86,17 +132,37 @@ export async function saveProduct(payload, id = null) {
   if (values.pricing_mode === 'fixed' && (!Number.isFinite(values.base_price) || values.base_price < 0)) {
     throw new Error('Fixed-price products require a valid base price.');
   }
+
+  const hasProductCost = payload.cost_price !== '' && payload.cost_price !== null && payload.cost_price !== undefined;
+  const parsedProductCost = hasProductCost ? Number(payload.cost_price) : 0;
+  if (hasProductCost && (!Number.isFinite(parsedProductCost) || parsedProductCost < 0)) {
+    throw new Error('Actual product cost must be 0 or greater.');
+  }
+
   const query = id
     ? db.from('products').update(values).eq('id', id).select().single()
     : db.from('products').insert(values).select().single();
   const { data: product, error } = await query;
   if (error) throw error;
 
+  if (hasProductCost || id) {
+    const { error: costErr } = await db
+      .from('product_costs')
+      .upsert({ product_id: product.id, cost_price: hasProductCost ? parsedProductCost : 0 }, { onConflict: 'product_id' });
+    if (costErr && !String(costErr.message || '').includes('does not exist') && costErr.code !== '42P01') {
+      throw costErr;
+    }
+  }
+
   await replaceVariants(product.id, payload.variants || []);
   await replaceCustomizationOptions(product.id, payload.customization_options || []);
   await replaceProductImages(product.id, payload.images || []);
   await logAdminAction(id ? 'product_updated' : 'product_created', 'product', product.id, {
-    name: product.name, sku: product.sku, previous_base_price: payload.previous_base_price ?? null, base_price: values.base_price,
+    name: product.name,
+    sku: product.sku,
+    previous_base_price: payload.previous_base_price ?? null,
+    base_price: values.base_price,
+    has_cost_price: hasProductCost,
   });
   return product;
 }
@@ -105,15 +171,38 @@ async function replaceVariants(productId, variants) {
   const db = requireSupabase();
   await db.from('product_variants').delete().eq('product_id', productId);
   if (!variants.length) return;
-  const rows = variants.filter((v) => v.label?.trim()).map((v, index) => ({
+  const filtered = variants.filter((v) => v.label?.trim());
+  const rows = filtered.map((v, index) => ({
     product_id: productId, label: v.label.trim(), sku: v.sku?.trim() || null, size: v.size?.trim() || null,
-    material: v.material?.trim() || null, price: Number(v.price), sale_price: v.sale_price === '' ? null : Number(v.sale_price),
+    material: v.material?.trim() || null, price: Number(v.price), sale_price: v.sale_price === '' || v.sale_price === null ? null : Number(v.sale_price),
     tier_pricing: v.tier_pricing || [], is_default: index === 0 ? true : Boolean(v.is_default), is_active: v.is_active !== false,
     display_order: index,
   }));
   if (rows.length) {
-    const { error } = await db.from('product_variants').insert(rows);
+    const { data: inserted, error } = await db.from('product_variants').insert(rows).select('id, display_order');
     if (error) throw error;
+
+    const costRows = (inserted || [])
+      .map((row) => {
+        const source = filtered[row.display_order];
+        const rawCost = source?.cost_price;
+        if (rawCost === '' || rawCost === null || rawCost === undefined) return null;
+        const parsed = Number(rawCost);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          throw new Error(`Actual cost for variant "${source.label}" must be 0 or greater.`);
+        }
+        return { variant_id: row.id, cost_price: parsed };
+      })
+      .filter(Boolean);
+
+    if (costRows.length > 0) {
+      const { error: varCostErr } = await db
+        .from('variant_costs')
+        .upsert(costRows, { onConflict: 'variant_id' });
+      if (varCostErr && !String(varCostErr.message || '').includes('does not exist') && varCostErr.code !== '42P01') {
+        throw varCostErr;
+      }
+    }
   }
 }
 

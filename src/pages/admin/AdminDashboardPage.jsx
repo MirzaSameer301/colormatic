@@ -28,7 +28,25 @@ import { getNeedsAttentionQuotations } from '@/services/adminQuotationService';
 import { getAdminOrderPath, getAdminQuotationPath } from '@/routes/routePaths';
 
 const emptyAnalytics = {
-  kpis: { gross_order_value: 0, paid_revenue: 0, pending_payments: 0, cancelled_value: 0, refunded_amount: 0, total_orders: 0, cancelled_orders: 0, average_order_value: 0, pending_orders: 0, completed_orders: 0, total_products: 0 },
+  kpis: {
+    gross_order_value: 0,
+    paid_revenue: 0,
+    pending_payments: 0,
+    cancelled_value: 0,
+    refunded_amount: 0,
+    product_sales_total: 0,
+    total_product_cost: 0,
+    total_profit: 0,
+    paid_product_sales: 0,
+    paid_product_cost: 0,
+    paid_profit: 0,
+    total_orders: 0,
+    cancelled_orders: 0,
+    average_order_value: 0,
+    pending_orders: 0,
+    completed_orders: 0,
+    total_products: 0,
+  },
   daily: [], order_status: [], payment_status: [], best_selling_products: [], category_sales: [], recent_orders: [],
 };
 
@@ -70,7 +88,13 @@ export default function AdminDashboardPage() {
     catch (err) { toast.error(err.message); }
   };
 
-  const kpis = analytics?.kpis || emptyAnalytics.kpis;
+  const kpis = { ...emptyAnalytics.kpis, ...(analytics?.kpis || {}) };
+  const productSalesTotal = Number(kpis.product_sales_total) || 0;
+  const totalProductCost = Number(kpis.total_product_cost) || 0;
+  const totalProfit = Number(kpis.total_profit ?? productSalesTotal - totalProductCost) || 0;
+  const profitMarginPct = productSalesTotal > 0 ? Math.round((totalProfit / productSalesTotal) * 100) : 0;
+  const paidProfit = Number(kpis.paid_profit) || 0;
+
   const kpiCards = [
     ['Paid revenue', formatCurrency(kpis.paid_revenue)],
     ['Gross order value', formatCurrency(kpis.gross_order_value)],
@@ -83,8 +107,11 @@ export default function AdminDashboardPage() {
 
   const dailyData = (analytics.daily || []).map((item) => ({
     date: item.date,
-    revenue: Number(item.revenue),
-    orders: Number(item.orders),
+    revenue: Number(item.revenue) || 0,
+    gross_sales: Number(item.gross_sales ?? item.revenue) || 0,
+    cost: Number(item.cost) || 0,
+    profit: Number(item.profit) || 0,
+    orders: Number(item.orders) || 0,
   }));
 
   const monthlyTotals = new Map();
@@ -111,8 +138,36 @@ export default function AdminDashboardPage() {
     <>
       <SeoHead title="Admin Analytics" noindex />
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs font-semibold uppercase tracking-wider text-muted">Analytics</p><h1 className="mt-1 font-heading text-2xl font-extrabold text-ink sm:text-3xl">Dashboard</h1><p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><CalendarDays className="h-3.5 w-3.5" />{range.label} · Pakistan Standard Time</p></div>
-        <div className="grid gap-2 sm:grid-cols-[150px_150px_150px_40px]"><Select value={mode} onChange={(e) => setMode(e.target.value)}><option value="monthly">Monthly</option><option value="yearly">Yearly</option><option value="custom">Custom range</option></Select>{mode === 'custom' ? <><Input type="date" aria-label="Start date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} /><Input type="date" aria-label="End date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} /></> : <div />}{mode !== 'custom' && <div />}<Button size="icon" aria-label="Apply date range" onClick={applyRange}><RefreshCw className="h-4 w-4" /></Button></div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">Analytics</p>
+          <h1 className="mt-1 font-heading text-2xl font-extrabold text-ink sm:text-3xl">Dashboard</h1>
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">
+            <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+            <span>{range.label} · Pakistan Standard Time</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="w-[150px]">
+            <Select aria-label="Date range" value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="monthly">Monthly</option>
+              <option value="yearly">Yearly</option>
+              <option value="custom">Custom range</option>
+            </Select>
+          </div>
+          {mode === 'custom' && (
+            <>
+              <div className="w-[150px]">
+                <Input type="date" aria-label="Start date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
+              </div>
+              <div className="w-[150px]">
+                <Input type="date" aria-label="End date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
+              </div>
+            </>
+          )}
+          <Button size="icon" aria-label="Apply date range" onClick={applyRange}>
+            <RefreshCw className="h-4 w-4 text-white" aria-hidden="true" />
+          </Button>
+        </div>
       </header>
 
       {loading ? <LoadingState fullScreen label="Loading analytics…" /> : error ? <Card className="mt-6"><EmptyState title="Analytics unavailable" description={error} /></Card> : (
@@ -191,6 +246,42 @@ export default function AdminDashboardPage() {
             </section>
           )}
 
+          <section aria-label="Cost, profit, and total" className="mt-6">
+            <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted">Financial Summary</p>
+                <h2 className="font-heading text-lg font-bold text-ink">Cost, Profit &amp; Total</h2>
+              </div>
+              <p className="text-xs text-ink opacity-75">
+                Confirmed-payment profit: <strong>{formatCurrency(paidProfit)}</strong>
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <Card>
+                <p className="text-xs font-medium text-muted">Product Cost</p>
+                <p className="mt-2 font-heading text-2xl font-extrabold text-ink">{formatCurrency(totalProductCost)}</p>
+                <p className="mt-1 text-[11px] text-muted">Actual cost of sold items</p>
+              </Card>
+              <Card>
+                <p className="text-xs font-medium text-muted">Profit (Margin: {profitMarginPct}%)</p>
+                <p className={`mt-2 font-heading text-2xl font-extrabold ${totalProfit >= 0 ? 'text-success' : 'text-danger'}`}>
+                  {formatCurrency(totalProfit)}
+                </p>
+                <p className="mt-1 text-[11px] text-muted">Product sales minus actual cost</p>
+              </Card>
+              <Card>
+                <p className="text-xs font-medium text-muted">Product Sales (Excl. Delivery)</p>
+                <p className="mt-2 font-heading text-2xl font-extrabold text-ink">{formatCurrency(productSalesTotal)}</p>
+                <p className="mt-1 text-[11px] text-muted">Non-cancelled, non-refunded items</p>
+              </Card>
+              <Card>
+                <p className="text-xs font-medium text-muted">Grand Total (Gross)</p>
+                <p className="mt-2 font-heading text-2xl font-extrabold text-ink">{formatCurrency(kpis.gross_order_value)}</p>
+                <p className="mt-1 text-[11px] text-muted">Includes delivery charges</p>
+              </Card>
+            </div>
+          </section>
+
           <section aria-label="Key metrics" className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{kpiCards.map(([label, value]) => <Card key={label}><p className="text-xs font-medium text-muted">{label}</p><p className="mt-2 font-heading text-xl font-extrabold text-ink">{value}</p></Card>)}</section>
 
           <section className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-5"><Card><p className="text-xs text-muted">Pending payments</p><p className="mt-2 font-heading text-lg font-bold text-ink">{formatCurrency(kpis.pending_payments)}</p></Card><Card><p className="text-xs text-muted">Cancelled value</p><p className="mt-2 font-heading text-lg font-bold text-ink">{formatCurrency(kpis.cancelled_value)}</p></Card><Card><p className="text-xs text-muted">Refunded amount</p><p className="mt-2 font-heading text-lg font-bold text-ink">{formatCurrency(kpis.refunded_amount)}</p></Card><Card><p className="text-xs text-muted">Cancelled orders</p><p className="mt-2 font-heading text-lg font-bold text-ink">{kpis.cancelled_orders}</p></Card><Card><p className="text-xs text-muted">Paid + pending</p><p className="mt-2 font-heading text-lg font-bold text-ink">{formatCurrency(Number(kpis.paid_revenue) + Number(kpis.pending_payments))}</p></Card></section>
@@ -198,8 +289,8 @@ export default function AdminDashboardPage() {
           {(analytics.daily || []).length === 0 ? <Card className="mt-6"><EmptyState title="No analytics data" description="There are no orders in this date range." /></Card> : (
             <section className="mt-6 grid gap-6 xl:grid-cols-12">
               <Card className="xl:col-span-8">
-                <h2 className="font-heading text-lg font-bold text-ink">Revenue Trend</h2>
-                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><AreaChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid stroke="#E5E0D8" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#77716C', fontSize: 12 }} /><YAxis tick={{ fill: '#77716C', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><Tooltip formatter={(value) => formatCurrency(value)} /><Area type="monotone" dataKey="revenue" name="Paid revenue" stroke="#B85C38" fill="#B85C38" fillOpacity={0.18} strokeWidth={2} /></AreaChart></ResponsiveContainer></div>
+                <h2 className="font-heading text-lg font-bold text-ink">Total, Cost &amp; Profit Trend</h2>
+                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><AreaChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid stroke="#E5E0D8" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#77716C', fontSize: 12 }} /><YAxis tick={{ fill: '#77716C', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><Tooltip formatter={(value) => formatCurrency(value)} /><Legend /><Area type="monotone" dataKey="gross_sales" name="Total sales" stroke="#B85C38" fill="#B85C38" fillOpacity={0.14} strokeWidth={2} /><Area type="monotone" dataKey="cost" name="Product cost" stroke="#8B6D79" fill="#8B6D79" fillOpacity={0.12} strokeWidth={2} /><Area type="monotone" dataKey="profit" name="Profit" stroke="#5F8055" fill="#5F8055" fillOpacity={0.18} strokeWidth={2} /></AreaChart></ResponsiveContainer></div>
               </Card>
 
               <Card className="xl:col-span-4">
@@ -239,7 +330,7 @@ export default function AdminDashboardPage() {
             </section>
           )}
 
-          <section className="mt-6 grid gap-6 xl:grid-cols-12"><Card className="xl:col-span-8"><h2 className="font-heading text-lg font-bold text-ink">Recent Orders</h2><div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-muted"><tr><th className="py-2">Reference</th><th className="py-2">Order</th><th className="py-2">Payment</th><th className="py-2 text-right">Total</th></tr></thead><tbody className="divide-y divide-border">{(analytics.recent_orders || []).map((order) => <tr key={order.id}><td className="py-3 font-semibold text-ink">{order.order_number}</td><td className="py-3"><Badge>{order.order_status.replaceAll('_',' ')}</Badge></td><td className="py-3"><Badge variant={order.payment_status === 'confirmed' ? 'success' : 'accent'}>{order.payment_status.replaceAll('_',' ')}</Badge></td><td className="py-3 text-right font-semibold text-ink">{formatCurrency(order.total_amount)}</td></tr>)}</tbody></table>{(!analytics.recent_orders || analytics.recent_orders.length === 0) && <p className="py-6 text-center text-sm text-muted">No recent orders.</p>}</div></Card><Card className="xl:col-span-4"><h2 className="font-heading text-lg font-bold text-ink">Top-Performing Products</h2><div className="mt-4 space-y-3">{(analytics.best_selling_products || []).slice(0, 5).map((product) => <div key={product.name} className="flex justify-between gap-3 border-b border-border pb-3"><div><p className="text-sm font-medium text-ink">{product.name}</p><p className="text-xs text-muted">{product.quantity} units</p></div><p className="text-sm font-semibold text-ink">{formatCurrency(product.revenue)}</p></div>)}{(!analytics.best_selling_products || analytics.best_selling_products.length === 0) && <p className="py-6 text-center text-sm text-muted">No product sales.</p>}</div></Card></section>
+          <section className="mt-6 grid gap-6 xl:grid-cols-12"><Card className="xl:col-span-8"><h2 className="font-heading text-lg font-bold text-ink">Recent Orders</h2><div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-xs uppercase text-muted"><tr><th className="py-2">Reference</th><th className="py-2">Order</th><th className="py-2">Payment</th><th className="py-2 text-right">Total</th></tr></thead><tbody className="divide-y divide-border">{(analytics.recent_orders || []).map((order) => <tr key={order.id}><td className="py-3 font-semibold text-ink">{order.order_number}</td><td className="py-3"><Badge>{order.order_status.replaceAll('_',' ')}</Badge></td><td className="py-3"><Badge variant={order.payment_status === 'confirmed' ? 'success' : 'accent'}>{order.payment_status.replaceAll('_',' ')}</Badge></td><td className="py-3 text-right font-semibold text-ink">{formatCurrency(order.total_amount)}</td></tr>)}</tbody></table>{(!analytics.recent_orders || analytics.recent_orders.length === 0) && <p className="py-6 text-center text-sm text-muted">No recent orders.</p>}</div></Card><Card className="xl:col-span-4"><h2 className="font-heading text-lg font-bold text-ink">Top-Performing Products</h2><div className="mt-4 space-y-3">{(analytics.best_selling_products || []).slice(0, 5).map((product) => { const pCost = Number(product.cost) || 0; const pProfit = Number(product.profit ?? (Number(product.revenue) || 0) - pCost) || 0; return <div key={product.name} className="flex justify-between gap-3 border-b border-border pb-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-ink">{product.name}</p><p className="text-xs text-muted">{product.quantity} units · Cost {formatCurrency(pCost)}</p></div><div className="shrink-0 text-right"><p className="text-sm font-semibold text-ink">{formatCurrency(product.revenue)}</p><p className={`text-[11px] font-semibold ${pProfit >= 0 ? 'text-success' : 'text-danger'}`}>Profit {formatCurrency(pProfit)}</p></div></div>; })}{(!analytics.best_selling_products || analytics.best_selling_products.length === 0) && <p className="py-6 text-center text-sm text-muted">No product sales.</p>}</div></Card></section>
         </>
       )}
     </>

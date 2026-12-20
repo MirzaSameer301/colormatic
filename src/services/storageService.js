@@ -47,12 +47,12 @@ export const ALLOWED_ARTWORK_EXTENSIONS = [
   '.zip',
 ];
 
-export const MAX_ARTWORK_BYTES = 25 * 1024 * 1024; // 25 MB
+export const MAX_ARTWORK_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export function validateArtworkFile(file) {
   if (!file) return { valid: false, error: 'Please select a file.' };
   if (file.size > MAX_ARTWORK_BYTES) {
-    return { valid: false, error: 'File must be 25 MB or smaller.' };
+    return { valid: false, error: 'File must be 10 MB or smaller.' };
   }
   const lowerName = file.name.toLowerCase();
   const extAllowed = ALLOWED_ARTWORK_EXTENSIONS.some((ext) => lowerName.endsWith(ext));

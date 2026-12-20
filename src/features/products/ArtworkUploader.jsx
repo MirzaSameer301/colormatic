@@ -8,7 +8,7 @@ import {
 
 /**
  * Private artwork uploader.
- * - Validates file type/size (max 25 MB) client-side.
+ * - Validates file type/size (max 10 MB) client-side.
  * - Uploads to the PRIVATE Supabase `customer-artwork` bucket strictly via
  *   a server-issued signed URL from `create-artwork-upload-url`.
  * - Never fakes an upload if the backend Edge Function is unavailable.
@@ -63,7 +63,7 @@ export function ArtworkUploader({
           {label}
           {required && <span className="ml-0.5 text-danger">*</span>}
         </span>
-        <span className="text-[11px] text-muted">Private · Max 25 MB</span>
+        <span className="text-[11px] text-muted">Private · Max 10 MB</span>
       </div>
 
       {value ? (

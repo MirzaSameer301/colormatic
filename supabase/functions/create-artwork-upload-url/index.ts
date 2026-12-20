@@ -4,7 +4,7 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
-const MAX_BYTES = 25 * 1024 * 1024; // 25 MB
+const MAX_BYTES = 10 * 1024 * 1024; // 10 MB
 const ALLOWED_EXTENSIONS = ['.pdf', '.png', '.jpg', '.jpeg', '.webp', '.svg', '.ai', '.eps', '.zip'];
 const ALLOWED_MIME_TYPES = new Set([
   'application/pdf',
@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
 
     if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > MAX_BYTES) {
       return new Response(
-        JSON.stringify({ error: 'File size must be between 1 byte and 25 MB.' }),
+        JSON.stringify({ error: 'File size must be between 1 byte and 10 MB.' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

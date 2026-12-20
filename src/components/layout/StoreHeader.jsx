@@ -2,20 +2,24 @@ import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { Menu, MessageCircle, Search, ShoppingBag, X } from 'lucide-react';
 import { CUSTOMER_NAV_LINKS } from '@/config/navigation';
-import { SITE_CONFIG } from '@/config/site';
+import { useStoreSettings } from '@/hooks/useStoreSettings';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { useUiStore } from '@/stores/useUiStore';
-import { Drawer } from '@/components/ui';
+import { Drawer, GlassPanel } from '@/components/ui';
 import { cn } from '@/utils/cn';
-import { buildWhatsAppUrl } from '@/utils/whatsapp';
-import { GlassPanel } from '@/components/ui';
 
 export function StoreHeader({ cartCount = 0 }) {
   const navigate = useNavigate();
+  const { storeInfo, logoUrl, buildWhatsAppLink } = useStoreSettings();
   const mobileMenuOpen = useUiStore((state) => state.mobileMenuOpen);
   const setMobileMenuOpen = useUiStore((state) => state.setMobileMenuOpen);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const storeName = storeInfo.name || 'ColorMatic';
+  const whatsappQuoteUrl = buildWhatsAppLink(
+    `Hello ${storeName}, I would like to discuss a printing project.`
+  );
 
   const handleSearchSubmit = (event) => {
     event.preventDefault();
@@ -41,13 +45,18 @@ export function StoreHeader({ cartCount = 0 }) {
             'flex shrink-0 items-center gap-2.5 font-heading text-lg font-extrabold tracking-tight text-ink'
           )}
         >
-          <span className={cn(
-            'flex h-8 w-8 items-center justify-center rounded-control text-xs font-bold tracking-normal',
-            'bg-ink text-surface'
-          )}>
-            CM
-          </span>
-          <span>{SITE_CONFIG.name}</span>
+          {logoUrl ? (
+            <img
+              src={logoUrl}
+              alt={`${storeName} logo`}
+              className="h-8 w-8 rounded-control bg-white/80 object-contain p-0.5"
+            />
+          ) : (
+            <span className="flex h-8 w-8 items-center justify-center rounded-control bg-ink text-xs font-bold tracking-normal text-surface">
+              CM
+            </span>
+          )}
+          <span>{storeName}</span>
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex">
@@ -74,15 +83,17 @@ export function StoreHeader({ cartCount = 0 }) {
           >
             Contact
           </Link>
-          <a
-            href={buildWhatsAppUrl('Hello ColorMatic, I would like to discuss a printing project.')}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-white transition-colors hover:bg-plum md:inline-flex"
-          >
-            <MessageCircle className="h-4 w-4 text-white" aria-hidden="true" />
-            WhatsApp quote
-          </a>
+          {whatsappQuoteUrl && (
+            <a
+              href={whatsappQuoteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden h-11 items-center gap-2 rounded-full bg-ink px-4 text-sm font-bold text-white transition-colors hover:bg-plum md:inline-flex"
+            >
+              <MessageCircle className="h-4 w-4 text-white" aria-hidden="true" />
+              WhatsApp quote
+            </a>
+          )}
           <button
             type="button"
             onClick={() => setSearchOpen((prev) => !prev)}
@@ -146,7 +157,7 @@ export function StoreHeader({ cartCount = 0 }) {
       <Drawer
         open={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}
-        title={SITE_CONFIG.name}
+        title={storeName}
         side="right"
         variant="dark"
       >

@@ -232,16 +232,26 @@ export default function HomePage() {
         </SectionShell>
 
         <SectionShell variant="dark" eyebrow="How ordering works" title="From artwork to" accentWord="delivery">
-          <div className="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-10 hidden border-t-2 border-dotted border-cream/35 lg:block" />
-            {ORDER_STEPS.map((step) => (
-              <div key={step.number} className="relative z-10">
-                <span className="flex h-20 items-center font-heading text-6xl font-extrabold text-cream [-webkit-text-stroke:1.5px_var(--color-cream)]">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">
+            {ORDER_STEPS.map((step, index) => (
+              <div key={step.number} className="relative flex flex-col">
+                <span className="flex h-16 items-end font-heading text-6xl font-extrabold leading-none text-cream">
                   {step.number}
                 </span>
-                <span className="mt-2 block h-2 w-2 rounded-full bg-accent" aria-hidden="true" />
-                <h3 className="mt-3 font-heading text-xl font-bold text-cream">{step.title}</h3>
-                <p className="mt-2 text-sm leading-[1.6] text-cream/80">{step.description}</p>
+                <div className="mt-4 flex items-center gap-3">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent ring-4 ring-white/15"
+                    aria-hidden="true"
+                  />
+                  {index < ORDER_STEPS.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-0 flex-1 border-t-2 border-dotted border-white/45 lg:-mr-2 lg:block"
+                    />
+                  )}
+                </div>
+                <h3 className="mt-4 font-heading text-xl font-bold text-white">{step.title}</h3>
+                <p className="mt-2 text-sm leading-[1.6] text-white/80">{step.description}</p>
               </div>
             ))}
           </div>

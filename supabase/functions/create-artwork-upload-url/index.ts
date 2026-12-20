@@ -14,7 +14,10 @@ const ALLOWED_MIME_TYPES = new Set([
   'image/svg+xml',
   'application/postscript',
   'application/eps',
+  'application/illustrator',
+  'application/vnd.adobe.illustrator',
   'application/zip',
+  'application/x-zip-compressed',
   'application/octet-stream',
 ]);
 
@@ -46,7 +49,10 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const fileName = String(body?.fileName || '').trim();
     const fileSize = Number(body?.fileSize || 0);
-    const contentType = String(body?.contentType || 'application/octet-stream').toLowerCase();
+    const contentType = String(body?.contentType || 'application/octet-stream')
+      .split(';')[0]
+      .trim()
+      .toLowerCase() || 'application/octet-stream';
     const scope = body?.scope === 'quotation' ? 'quotations' : 'orders';
 
     if (!ALLOWED_MIME_TYPES.has(contentType)) {

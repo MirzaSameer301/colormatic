@@ -18,7 +18,7 @@ export function CustomerLayout() {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="relative isolate flex min-h-screen flex-col text-ink">
       <PageBackground />
       <StoreHeader cartCount={cartCount} />
       <m.div

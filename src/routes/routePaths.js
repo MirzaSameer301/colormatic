@@ -23,6 +23,7 @@ export const ROUTE_PATHS = {
   ADMIN_ORDERS: '/admin/orders',
   ADMIN_ORDER_DETAIL: '/admin/orders/:id',
   ADMIN_QUOTATIONS: '/admin/quotations',
+  ADMIN_QUOTATION_DETAIL: '/admin/quotations/:id',
   ADMIN_SETTINGS: '/admin/settings',
 };
 
@@ -36,6 +37,10 @@ export function getCategoryPath(slug) {
 
 export function getAdminOrderPath(id) {
   return `/admin/orders/${id}`;
+}
+
+export function getAdminQuotationPath(id) {
+  return `/admin/quotations/${id}`;
 }
 
 export function getAdminProductEditPath(id) {

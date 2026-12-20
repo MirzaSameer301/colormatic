@@ -5,11 +5,12 @@ import { EmptyState, LoadingState, SeoHead } from '@/components/common';
 import { Button, Card } from '@/components/ui';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { getConfirmedOrder } from '@/services/orderService';
+import { useStoreSettings } from '@/hooks/useStoreSettings';
 import { formatCurrency } from '@/utils/formatCurrency';
-import { buildWhatsAppUrl } from '@/utils/whatsapp';
 
 export default function OrderSuccessPage() {
   const location = useLocation();
+  const { storeInfo, buildWhatsAppLink } = useStoreSettings();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -62,10 +63,11 @@ export default function OrderSuccessPage() {
     );
   }
 
+  const storeName = storeInfo.name || 'ColorMatic';
   const isBankTransfer = order.paymentMethod === 'bank_transfer';
   const bankDetails = order.bankDetails;
-  const whatsappUrl = buildWhatsAppUrl(
-    `Assalam-o-Alaikum ColorMatic! I just placed order *${order.orderNumber}* (${formatCurrency(order.totalAmount)}).`
+  const whatsappUrl = buildWhatsAppLink(
+    `Assalam-o-Alaikum ${storeName}! I just placed order *${order.orderNumber}* (${formatCurrency(order.totalAmount)}).`
   );
 
   return (
@@ -82,10 +84,10 @@ export default function OrderSuccessPage() {
               Order Received
             </h1>
             <p className="mt-2 text-sm text-muted">
-              Thank you for ordering with ColorMatic. Our team will verify your artwork and confirm
+              Thank you for ordering with {storeName}. Our team will verify your artwork and confirm
               production shortly.
             </p>
-            <div className="mt-5 rounded-control border border-border bg-canvas px-5 py-3">
+            <div className="mt-5 rounded-control border border-white/50 bg-white/45 px-5 py-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
                 Order Reference
               </p>
@@ -95,7 +97,7 @@ export default function OrderSuccessPage() {
             </div>
           </div>
 
-          <dl className="divide-y divide-border rounded-control border border-border bg-canvas px-4 text-sm">
+          <dl className="divide-y divide-white/40 rounded-control border border-white/50 bg-white/45 px-4 text-sm">
             <div className="flex justify-between py-3">
               <dt className="text-muted">Verified Subtotal</dt>
               <dd className="font-medium text-ink">{formatCurrency(order.subtotal)}</dd>
@@ -123,6 +125,9 @@ export default function OrderSuccessPage() {
                   <li>Title: {bankDetails.account_title}</li>
                   <li>Account #: {bankDetails.account_number}</li>
                   {bankDetails.iban && <li>IBAN: {bankDetails.iban}</li>}
+                  {bankDetails.instructions && (
+                    <li className="pt-1 text-ink/80">{bankDetails.instructions}</li>
+                  )}
                 </ul>
               ) : (
                 <p className="mt-1 text-xs text-ink/80">
@@ -134,12 +139,14 @@ export default function OrderSuccessPage() {
           )}
 
           <div className="flex flex-col gap-3 sm:flex-row">
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex-1">
-              <Button className="w-full">
-                <MessageCircle className="h-4 w-4" />
-                Share Order on WhatsApp
-              </Button>
-            </a>
+            {whatsappUrl && (
+              <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" className="flex-1">
+                <Button className="w-full">
+                  <MessageCircle className="h-4 w-4" />
+                  Share Order on WhatsApp
+                </Button>
+              </a>
+            )}
             <Link to={ROUTE_PATHS.PRODUCTS} className="flex-1">
               <Button variant="outline" className="w-full">
                 Continue Shopping

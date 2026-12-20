@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Award, Layers, ShieldCheck, Truck } from 'lucide-react';
 import { SeoHead } from '@/components/common';
-import { Badge, Button, Card } from '@/components/ui';
+import { Badge, Button, Card, GlassPanel } from '@/components/ui';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 
 const PILLARS = [
@@ -40,37 +40,39 @@ export default function AboutPage() {
         canonicalPath={ROUTE_PATHS.ABOUT}
       />
 
-      <section className="border-b border-border bg-surface py-14 sm:py-20">
-        <div className="container grid items-center gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <Badge variant="accent">About ColorMatic</Badge>
-            <h1 className="mt-4 font-heading text-3xl font-extrabold text-ink sm:text-5xl">
-              Making professional printing effortless for modern Pakistan.
-            </h1>
-            <p className="mt-5 text-base leading-relaxed text-muted">
-              ColorMatic combines traditional commercial press quality with a calm, transparent
-              online ordering experience. Instead of endless back-and-forth calls for standard
-              stationery, gifts, and signage, teams can configure exact specifications, upload
-              artwork privately, and track every milestone from proofing to dispatch.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link to={ROUTE_PATHS.PRODUCTS}>
-                <Button>Explore Products</Button>
-              </Link>
-              <Link to={ROUTE_PATHS.CONTACT}>
-                <Button variant="outline">Get in Touch</Button>
-              </Link>
+      <section className="container pt-8 sm:pt-12">
+        <GlassPanel variant="light" className="p-6 sm:p-10 lg:p-12">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-6">
+              <Badge variant="accent">About ColorMatic</Badge>
+              <h1 className="mt-4 font-heading text-3xl font-extrabold text-ink sm:text-5xl">
+                Making professional printing effortless for modern Pakistan.
+              </h1>
+              <p className="mt-5 text-base leading-relaxed text-ink/80">
+                ColorMatic combines traditional commercial press quality with a calm, transparent
+                online ordering experience. Instead of endless back-and-forth calls for standard
+                stationery, gifts, and signage, teams can configure exact specifications, upload
+                artwork privately, and track every milestone from proofing to dispatch.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link to={ROUTE_PATHS.PRODUCTS}>
+                  <Button>Explore Products</Button>
+                </Link>
+                <Link to={ROUTE_PATHS.CONTACT}>
+                  <Button variant="outline">Get in Touch</Button>
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <img
+                src="/images/hero-print-studio.jpg"
+                alt="ColorMatic studio print samples and color swatches"
+                className="aspect-[16/10] w-full rounded-[20px] border border-white/50 object-cover shadow-card"
+              />
             </div>
           </div>
-
-          <div className="lg:col-span-6">
-            <img
-              src="/images/hero-print-studio.jpg"
-              alt="ColorMatic studio print samples and color swatches"
-              className="aspect-[16/10] w-full rounded-card border border-border object-cover shadow-card"
-            />
-          </div>
-        </div>
+        </GlassPanel>
       </section>
 
       <section className="container py-16 sm:py-20">

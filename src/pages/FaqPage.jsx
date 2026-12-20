@@ -59,7 +59,7 @@ export default function FaqPage() {
           Everything you need to know about ordering custom print products from ColorMatic.
         </p>
 
-        <div className="mt-10 divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+        <div className="mt-10 divide-y divide-white/40 overflow-hidden rounded-card glass-solid">
           {FAQ_ITEMS.map((item, idx) => {
             const isOpen = openIndex === idx;
             return (
@@ -68,7 +68,7 @@ export default function FaqPage() {
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setOpenIndex(isOpen ? -1 : idx)}
-                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-heading text-base font-semibold text-ink transition-colors hover:bg-canvas sm:px-6"
+                  className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left font-heading text-base font-semibold text-ink transition-colors hover:bg-white/40 sm:px-6"
                 >
                   <span>{item.q}</span>
                   <ChevronDown

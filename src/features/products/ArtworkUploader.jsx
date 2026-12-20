@@ -67,7 +67,7 @@ export function ArtworkUploader({
       </div>
 
       {value ? (
-        <div className="flex items-center justify-between gap-3 rounded-control border border-success/30 bg-success-soft px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-3 rounded-control border border-emerald-700/30 bg-success-soft px-3.5 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             <FileCheck2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
             <div className="min-w-0">
@@ -85,7 +85,7 @@ export function ArtworkUploader({
               setError('');
             }}
             aria-label="Remove uploaded artwork"
-            className="rounded-control p-1.5 text-muted hover:bg-surface hover:text-danger"
+            className="rounded-control p-1.5 text-muted hover:bg-white/60 hover:text-danger"
           >
             <Trash2 className="h-4 w-4" />
           </button>
@@ -95,7 +95,7 @@ export function ArtworkUploader({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
-          className="flex w-full flex-col items-center justify-center rounded-control border border-dashed border-border-strong bg-canvas px-4 py-6 text-center transition-colors hover:border-accent-hover hover:bg-accent-soft/30 disabled:cursor-wait"
+          className="flex w-full flex-col items-center justify-center rounded-control border border-dashed border-black/30 bg-white/40 px-4 py-6 text-center transition-colors hover:border-ink hover:bg-white/60 disabled:cursor-wait"
         >
           {uploading ? (
             <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden="true" />

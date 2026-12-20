@@ -29,7 +29,10 @@ export const ALLOWED_ARTWORK_TYPES = [
   'image/svg+xml',
   'application/postscript',
   'application/eps',
+  'application/illustrator',
+  'application/vnd.adobe.illustrator',
   'application/zip',
+  'application/x-zip-compressed',
 ];
 
 export const ALLOWED_ARTWORK_EXTENSIONS = [
@@ -112,9 +115,18 @@ export async function uploadCustomerArtwork(file, { scope = 'order' } = {}) {
   );
 
   if (ticketError || !ticket?.path || !ticket?.token) {
+    let serverMessage = '';
+    try {
+      if (ticketError?.context && typeof ticketError.context.json === 'function') {
+        const body = await ticketError.context.json();
+        if (typeof body?.error === 'string') serverMessage = body.error;
+      }
+    } catch {
+      // Ignore non-JSON error responses
+    }
     throw new Error(
-      ticketError?.message ||
-        'Artwork upload service is unavailable right now. Please deploy the create-artwork-upload-url Edge Function or share your file via WhatsApp.'
+      serverMessage ||
+        'Artwork upload service is unavailable (the create-artwork-upload-url Edge Function may not be deployed yet). Please try again shortly or share your file via WhatsApp.'
     );
   }
 

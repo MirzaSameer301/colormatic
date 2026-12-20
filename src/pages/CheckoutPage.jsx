@@ -12,7 +12,7 @@ import { ArtworkUploader } from '@/features/products/ArtworkUploader';
 import { calculateDeliveryFee } from '@/lib/pricingEngine';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { createOrder, createSubmissionKey } from '@/services/orderService';
-import { getPublicSiteSettings } from '@/services/settingsService';
+import { useStoreSettings } from '@/hooks/useStoreSettings';
 import { useCartStore } from '@/stores/useCartStore';
 import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -44,15 +44,7 @@ export default function CheckoutPage() {
 
   // Unique idempotency key per checkout attempt prevents double submissions
   const submissionKeyRef = useRef(createSubmissionKey());
-  const [deliverySettings, setDeliverySettings] = useState({
-    flat_fee_pkr: 350,
-    free_delivery_threshold_pkr: 10000,
-    estimated_days_label: '3–5 business days across Pakistan',
-  });
-  const [paymentConfig, setPaymentConfig] = useState({
-    cod: { enabled: true, label: 'Cash on Delivery' },
-    bank_transfer: { enabled: true, configured: false, label: 'Direct Bank Transfer' },
-  });
+  const { deliverySettings, paymentMethods: paymentConfig } = useStoreSettings();
   const [extraArtwork, setExtraArtwork] = useState(null);
   const [submitError, setSubmitError] = useState('');
 
@@ -72,18 +64,6 @@ export default function CheckoutPage() {
       active = false;
     };
   }, [validatePersistedCart]);
-
-  useEffect(() => {
-    let active = true;
-    getPublicSiteSettings().then((res) => {
-      if (!active || !res.data) return;
-      if (res.data.delivery_settings) setDeliverySettings(res.data.delivery_settings);
-      if (res.data.payment_methods) setPaymentConfig(res.data.payment_methods);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const {
     register,
@@ -303,13 +283,29 @@ export default function CheckoutPage() {
                           {paymentConfig?.[method.id]?.label || method.label}
                         </span>
                         <span className="block text-xs text-muted">{method.description}</span>
-                        {method.id === 'bank_transfer' &&
-                          !paymentConfig?.bank_transfer?.configured && (
+                        {method.id === 'bank_transfer' && (
+                          paymentConfig?.bank_transfer?.configured ? (
+                            <span className="mt-1.5 block space-y-0.5 text-[11px] text-ink/80">
+                              <span className="block font-medium">
+                                {paymentConfig.bank_transfer.bank_name} · {paymentConfig.bank_transfer.account_title}
+                              </span>
+                              <span className="block">
+                                Account #: {paymentConfig.bank_transfer.account_number}
+                                {paymentConfig.bank_transfer.iban ? ` · IBAN: ${paymentConfig.bank_transfer.iban}` : ''}
+                              </span>
+                              {paymentConfig.bank_transfer.instructions && (
+                                <span className="block text-muted">
+                                  {paymentConfig.bank_transfer.instructions}
+                                </span>
+                              )}
+                            </span>
+                          ) : (
                             <span className="mt-1 block text-[11px] font-medium text-warning">
                               Bank account details will be shared by our team upon order
                               confirmation.
                             </span>
-                          )}
+                          )
+                        )}
                       </div>
                     </label>
                   );

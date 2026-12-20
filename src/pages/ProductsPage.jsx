@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Search, SlidersHorizontal } from 'lucide-react';
 import { EmptyState, SeoHead } from '@/components/common';
-import { Button, Drawer, Select, Skeleton } from '@/components/ui';
+import { Button, Drawer, GlassPanel, Select, Skeleton } from '@/components/ui';
 import { SITE_CONFIG } from '@/config/site';
 import { FilterSidebar } from '@/features/products/FilterSidebar';
 import { ProductCard } from '@/features/products/ProductCard';
@@ -191,29 +191,29 @@ export default function ProductsPage() {
         jsonLd={breadcrumbJsonLd}
       />
 
-      <section className="border-b border-border bg-surface py-10 sm:py-12">
-        <div className="container">
-          <nav aria-label="Breadcrumb" className="text-xs text-muted">
+      <section className="container pt-8 sm:pt-12">
+        <GlassPanel variant="light" className="p-6 sm:p-10">
+          <nav aria-label="Breadcrumb" className="text-xs text-ink/75">
             <Link to={ROUTE_PATHS.HOME} className="hover:text-ink">
               Home
             </Link>
             <span className="mx-2">/</span>
-            <span className="text-ink">{pageTitle}</span>
+            <span className="font-medium text-ink">{pageTitle}</span>
           </nav>
           <h1 className="mt-3 font-heading text-3xl font-extrabold text-ink sm:text-4xl">
             {pageTitle}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted sm:text-base">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink/80 sm:text-base">
             {pageDescription}
           </p>
-        </div>
+        </GlassPanel>
       </section>
 
-      <section className="container py-8 sm:py-12">
+      <section className="container py-8 sm:py-10">
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Desktop Left Filter Sidebar */}
           <aside className="hidden lg:col-span-3 lg:block">
-            <div className="sticky top-24 rounded-card border border-border bg-surface p-5">
+            <div className="sticky top-24 rounded-card glass-solid p-5">
               <h2 className="mb-5 font-heading text-sm font-bold uppercase tracking-wider text-ink">
                 Filters
               </h2>
@@ -238,7 +238,7 @@ export default function ProductsPage() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search by product name or SKU…"
-                  className="h-11 w-full rounded-control border border-border bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-muted focus:border-accent-hover focus:outline-none"
+                  className="h-11 w-full rounded-control border border-white/60 bg-white/75 backdrop-blur-sm pl-10 pr-4 text-sm text-ink placeholder:text-muted focus:border-accent-hover focus:bg-white/90 focus:outline-none"
                 />
               </div>
 

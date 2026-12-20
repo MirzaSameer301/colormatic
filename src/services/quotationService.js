@@ -17,9 +17,18 @@ export async function submitQuotation(payload) {
   });
 
   if (error) {
+    let serverMessage = '';
+    try {
+      if (error.context && typeof error.context.json === 'function') {
+        const body = await error.context.json();
+        if (typeof body?.error === 'string') serverMessage = body.error;
+      }
+    } catch {
+      // Ignore non-JSON error responses
+    }
     throw new Error(
-      error.message ||
-        'Could not submit quotation right now. Please ensure the submit-quotation Edge Function is deployed, or contact us via WhatsApp.'
+      serverMessage ||
+        'The quotation service is currently unavailable (the submit-quotation Edge Function may not be deployed yet). Please try again shortly or contact us via WhatsApp.'
     );
   }
 

@@ -52,12 +52,12 @@ export function Modal({ open, onClose, title, description, size = 'md', classNam
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              'relative z-10 w-full rounded-card border border-border bg-surface shadow-elevated max-h-[90vh] flex flex-col',
+              'relative z-10 w-full rounded-card glass-solid shadow-elevated max-h-[90vh] flex flex-col',
               SIZE_CLASSES[size] || SIZE_CLASSES.md,
               className
             )}
           >
-            <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
+            <div className="flex items-start justify-between gap-4 border-b border-white/50 px-6 py-4">
               <div>
                 {title && <h2 className="font-heading text-lg font-semibold text-ink">{title}</h2>}
                 {description && <p className="mt-1 text-sm text-muted">{description}</p>}

@@ -15,7 +15,7 @@ export default function LegalPage({ title, canonicalPath, updatedAt, sections })
         <h1 className="mt-4 font-heading text-3xl font-extrabold text-ink sm:text-4xl">{title}</h1>
         <p className="mt-2 text-xs text-muted">Last updated: {updatedAt}</p>
 
-        <div className="mt-10 space-y-8 rounded-card border border-border bg-surface p-6 sm:p-8">
+        <div className="mt-10 space-y-8 rounded-card glass-solid p-6 sm:p-8">
           {sections.map((section) => (
             <section key={section.heading}>
               <h2 className="font-heading text-lg font-bold text-ink">{section.heading}</h2>

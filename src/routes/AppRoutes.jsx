@@ -17,7 +17,6 @@ const AboutPage = lazy(() => import('@/pages/AboutPage'));
 const ContactPage = lazy(() => import('@/pages/ContactPage'));
 const FaqPage = lazy(() => import('@/pages/FaqPage'));
 const LegalPage = lazy(() => import('@/pages/LegalPage'));
-const RoutePlaceholderPage = lazy(() => import('@/pages/RoutePlaceholderPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage'));
 const UnauthorizedPage = lazy(() => import('@/pages/admin/UnauthorizedPage'));
@@ -27,6 +26,9 @@ const AdminProductsPage = lazy(() => import('@/pages/admin/AdminProductsPage'));
 const AdminProductFormPage = lazy(() => import('@/pages/admin/AdminProductFormPage'));
 const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage'));
 const AdminOrderDetailPage = lazy(() => import('@/pages/admin/AdminOrderDetailPage'));
+const AdminQuotationsPage = lazy(() => import('@/pages/admin/AdminQuotationsPage'));
+const AdminQuotationDetailPage = lazy(() => import('@/pages/admin/AdminQuotationDetailPage'));
+const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
 
 const PRIVACY_SECTIONS = [
   {
@@ -43,7 +45,7 @@ const PRIVACY_SECTIONS = [
   },
   {
     heading: 'Data Requests',
-    body: 'You may request updates or removal of your contact details or completed artwork files by emailing hello@colormatic.pk or contacting us via WhatsApp.',
+    body: 'You may request updates or removal of your contact details or completed artwork files using the contact email or WhatsApp details listed on our Contact page.',
   },
 ];
 
@@ -159,15 +161,15 @@ export function AppRoutes() {
         />
         <Route
           path="quotations"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Quotation Requests" phaseLabel="Phase 7" noindex />
-          )}
+          element={withSuspense(<AdminQuotationsPage />)}
+        />
+        <Route
+          path="quotations/:id"
+          element={withSuspense(<AdminQuotationDetailPage />)}
         />
         <Route
           path="settings"
-          element={withSuspense(
-            <RoutePlaceholderPage title="Site Settings" phaseLabel="Phase 7" noindex />
-          )}
+          element={withSuspense(<AdminSettingsPage />)}
         />
         </Route>
       </Route>

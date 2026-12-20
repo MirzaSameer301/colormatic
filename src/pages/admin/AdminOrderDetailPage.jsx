@@ -13,7 +13,7 @@ import {
   updateAdminOrder,
 } from '@/services/adminService';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { getPublicSiteSettings } from '@/services/settingsService';
+import { getAdminSiteSettings } from '@/services/settingsService';
 import { formatCurrency } from '@/utils/formatCurrency';
 import {
   buildWhatsAppUrl,
@@ -55,11 +55,11 @@ export default function AdminOrderDetailPage() {
       setOrder(result.order);
       setItems(result.items);
       setHistory(result.history);
-      const [settingsResult, logs] = await Promise.all([
-        getPublicSiteSettings(),
+      const [adminSettings, logs] = await Promise.all([
+        getAdminSiteSettings(),
         getOrderMessageLogs(id),
       ]);
-      setSettings(settingsResult.data || {});
+      setSettings(adminSettings || {});
       setMessageLogs(logs);
       setMessageTemplate(templateForStatus(result.order.order_status));
     } catch (error) {
@@ -196,7 +196,7 @@ export default function AdminOrderDetailPage() {
       <div className="mt-6 grid gap-6 xl:grid-cols-12"><div className="space-y-6 xl:col-span-8">
         <Card><h2 className="font-heading text-lg font-bold text-ink">Customer & Delivery</h2><dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2"><div><dt className="text-xs text-muted">Customer</dt><dd className="mt-1 font-semibold text-ink">{order.customer_name}</dd></div><div><dt className="text-xs text-muted">Phone / WhatsApp</dt><dd className="mt-1 text-ink">{order.phone} / {order.whatsapp || '—'}</dd></div><div><dt className="text-xs text-muted">Email</dt><dd className="mt-1 text-ink">{order.email || '—'}</dd></div><div><dt className="text-xs text-muted">City</dt><dd className="mt-1 text-ink">{order.city}</dd></div><div className="sm:col-span-2"><dt className="text-xs text-muted">Delivery Address</dt><dd className="mt-1 text-ink">{order.delivery_address}</dd></div>{order.order_notes && <div className="sm:col-span-2"><dt className="text-xs text-muted">Customer Notes</dt><dd className="mt-1 text-ink">{order.order_notes}</dd></div>}</dl></Card>
 
-        <Card className="p-0 overflow-hidden"><h2 className="border-b border-border px-5 py-4 font-heading text-lg font-bold text-ink">Order Items</h2><div className="divide-y divide-border">{items.map((item) => <div key={item.id} className="p-5"><div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-semibold text-ink">{item.product_name_snapshot}</p><p className="text-xs text-muted">SKU: {item.sku_snapshot}{item.variant_label_snapshot ? ` · ${item.variant_label_snapshot}` : ''}</p><p className="mt-1 text-xs text-muted">Quantity: {item.quantity}</p></div><p className="font-heading font-bold text-ink">{formatCurrency(item.line_total)}</p></div>{Object.keys(item.customization_snapshot || {}).length > 0 && <div className="mt-3 rounded-control bg-canvas p-3 text-xs"><p className="mb-1 font-semibold text-ink">Customization</p>{Object.entries(item.customization_snapshot).map(([key, value]) => <p key={key} className="text-muted"><span className="text-ink">{value?.label || key}:</span> {value?.value || String(value)}</p>)}</div>}{item.artwork_path && <p className="mt-2 text-xs font-medium text-accent-hover">Private artwork: {item.artwork_path}</p>}</div>)}</div><dl className="space-y-2 border-t border-border px-5 py-4 text-sm"><div className="flex justify-between text-muted"><dt>Subtotal</dt><dd className="text-ink">{formatCurrency(order.subtotal)}</dd></div><div className="flex justify-between text-muted"><dt>Delivery</dt><dd className="text-ink">{formatCurrency(order.delivery_charge)}</dd></div><div className="flex justify-between border-t border-border pt-3 font-heading text-lg font-extrabold text-ink"><dt>Total</dt><dd>{formatCurrency(order.total_amount)}</dd></div></dl></Card>
+        <Card className="p-0 overflow-hidden"><h2 className="border-b border-white/40 px-5 py-4 font-heading text-lg font-bold text-ink">Order Items</h2><div className="divide-y divide-white/35">{items.map((item) => <div key={item.id} className="p-5"><div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"><div><p className="font-semibold text-ink">{item.product_name_snapshot}</p><p className="text-xs text-muted">SKU: {item.sku_snapshot}{item.variant_label_snapshot ? ` · ${item.variant_label_snapshot}` : ''}</p><p className="mt-1 text-xs text-muted">Quantity: {item.quantity}</p></div><p className="font-heading font-bold text-ink">{formatCurrency(item.line_total)}</p></div>{Object.keys(item.customization_snapshot || {}).length > 0 && <div className="mt-3 rounded-control border border-white/50 bg-white/45 p-3 text-xs"><p className="mb-1 font-semibold text-ink">Customization</p>{Object.entries(item.customization_snapshot).map(([key, value]) => <p key={key} className="text-muted"><span className="text-ink">{value?.label || key}:</span> {value?.value || String(value)}</p>)}</div>}{item.artwork_path && <p className="mt-2 text-xs font-medium text-accent-hover">Private artwork: {item.artwork_path}</p>}</div>)}</div><dl className="space-y-2 border-t border-white/40 px-5 py-4 text-sm"><div className="flex justify-between text-muted"><dt>Subtotal</dt><dd className="text-ink">{formatCurrency(order.subtotal)}</dd></div><div className="flex justify-between text-muted"><dt>Delivery</dt><dd className="text-ink">{formatCurrency(order.delivery_charge)}</dd></div><div className="flex justify-between border-t border-white/40 pt-3 font-heading text-lg font-extrabold text-ink"><dt>Total</dt><dd>{formatCurrency(order.total_amount)}</dd></div></dl></Card>
 
         <Card><h2 className="font-heading text-lg font-bold text-ink">Status History</h2><div className="mt-4 space-y-3">{history.map((entry) => <div key={entry.id} className="flex gap-3 border-b border-border pb-3 last:border-0"><PackageCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-hover" /><div><p className="text-sm font-medium text-ink">{entry.from_status ? `${entry.from_status.replaceAll('_',' ')} → ` : ''}{entry.to_status.replaceAll('_',' ')}</p><p className="text-xs text-muted">{new Date(entry.created_at).toLocaleString()} {entry.note ? `· ${entry.note}` : ''}</p></div></div>)}</div></Card>
       </div>

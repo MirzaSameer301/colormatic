@@ -1,3 +1,147 @@
+export const COMMON_ORDER_PLACEHOLDERS = [
+  'customer_name',
+  'order_number',
+  'status',
+  'total',
+  'items',
+  'address',
+  'city',
+  'store_name',
+  'store_phone',
+  'store_whatsapp',
+  'bank_details',
+  'reason',
+];
+
+export const QUOTATION_PLACEHOLDERS = [
+  'customer_name',
+  'quote_number',
+  'items',
+  'delivery_fee',
+  'total',
+  'turnaround',
+  'valid_until',
+  'store_name',
+  'store_phone',
+  'store_whatsapp',
+];
+
+export const DEFAULT_MESSAGE_TEMPLATES = {
+  order_confirmed: [
+    'Assalam-o-Alaikum {customer_name},',
+    '',
+    'Your order {order_number} has been confirmed.',
+    'Next step: our team will prepare the design for approval.',
+    '',
+    'Order items:',
+    '{items}',
+    '',
+    'Total: {total}',
+    'Delivery address: {address}',
+    '',
+    'Thank you,',
+    '{store_name} | {store_phone}',
+  ].join('\n'),
+  payment_instructions: [
+    'Assalam-o-Alaikum {customer_name},',
+    '',
+    'Payment information for order {order_number}:',
+    '{bank_details}',
+    'Amount due: {total}',
+    '',
+    'Order items:',
+    '{items}',
+    '',
+    'Thank you,',
+    '{store_name} | {store_phone}',
+  ].join('\n'),
+  design_approval: [
+    'Assalam-o-Alaikum {customer_name},',
+    '',
+    'Update for order {order_number}:',
+    'Current status: {status}.',
+    'Please review and approve your artwork before production begins.',
+    '',
+    'Order items:',
+    '{items}',
+    '',
+    'Thank you,',
+    '{store_name} | {store_phone}',
+  ].join('\n'),
+  printing: [
+    'Assalam-o-Alaikum {customer_name},',
+    '',
+    'Update for order {order_number}:',
+    'Current status: {status}.',
+    'Your order is currently in printing.',
+    '',
+    'Order items:',
+    '{items}',
+    '',
+    'Total: {total}',
+    '',
+    'Thank you,',
+    '{store_name} | {store_phone}',
+  ].join('\n'),
+  dispatched: [
+    'Assalam-o-Alaikum {customer_name},',
+    '',
+    'Update for order {order_number}:',
+    'Your order has been dispatched for delivery.',
+    '',
+    'Order items:',
+    '{items}',
+    '',
+    'Total: {total}',
+    'Delivery address: {address}',
+    '',
+    'Thank you,',
+    '{store_name} | {store_phone}',
+  ].join('\n'),
+  delivered: [
+    'Assalam-o-Alaikum {customer_name},',
+    '',
+    'Your order {order_number} has been delivered.',
+    'Thank you for choosing {store_name}!',
+    '',
+    'Order items:',
+    '{items}',
+    '',
+    'Total: {total}',
+    '',
+    '{store_name} | {store_phone}',
+  ].join('\n'),
+  cancelled: [
+    'Assalam-o-Alaikum {customer_name},',
+    '',
+    'Your order {order_number} has been cancelled.',
+    'Reason: {reason}',
+    '',
+    'Please contact us if you have any questions.',
+    '',
+    'Thank you,',
+    '{store_name} | {store_phone}',
+  ].join('\n'),
+  quotation: [
+    'Assalam-o-Alaikum {customer_name},',
+    '',
+    'Thank you for your inquiry. Here is your custom quotation {quote_number}:',
+    '',
+    'Items:',
+    '{items}',
+    '',
+    'Delivery fee: {delivery_fee}',
+    'Quoted total: {total}',
+    'Estimated turnaround: {turnaround}',
+    'Valid until: {valid_until}',
+    '',
+    'Reply to confirm or request adjustments.',
+    '',
+    'Thank you,',
+    '{store_name} | {store_phone}',
+  ].join('\n'),
+};
+
 export function sanitizeWhatsAppText(value) {
   const cleaned = String(value || '')
     .replace(/[\r\n]+/g, ' ')
@@ -26,22 +170,51 @@ export function normalizePakistaniWhatsAppNumber(value) {
   return null;
 }
 
+export function findUnknownPlaceholders(templateText, allowedPlaceholders = COMMON_ORDER_PLACEHOLDERS) {
+  const allowed = new Set(allowedPlaceholders);
+  const found = new Set();
+  const text = String(templateText || '');
+  const regex = /\{([^{}]+)\}/g;
+  let match;
+  while ((match = regex.exec(text)) !== null) {
+    const token = match[1].trim();
+    if (!allowed.has(token)) {
+      found.add(`{${token}}`);
+    }
+  }
+  return [...found];
+}
+
+export function renderMessageTemplate(templateText, values = {}) {
+  return String(templateText || '')
+    .replace(/\{([^{}]+)\}/g, (match, rawKey) => {
+      const key = rawKey.trim();
+      if (!(key in values)) return match;
+      return String(values[key] ?? '');
+    })
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 function formatItems(items = []) {
   if (!items.length) return '- No item details available';
-  return items.map((item) => {
-    const name = sanitizeWhatsAppText(item.product_name_snapshot || item.productName || 'Product');
-    const quantity = Number(item.quantity) || 1;
-    const customization = item.customization_snapshot || item.customizationSnapshot || {};
-    const details = Object.values(customization)
-      .map((value) => {
-        if (typeof value === 'object' && value !== null) {
-          return sanitizeWhatsAppText(value.value || value.label || '');
-        }
-        return sanitizeWhatsAppText(value);
-      })
-      .filter(Boolean);
-    return `- ${name} x${quantity}${details.length ? ` (${details.join(', ')})` : ''}`;
-  }).join('\n');
+  return items
+    .map((item) => {
+      const name = sanitizeWhatsAppText(item.product_name_snapshot || item.productName || 'Product');
+      const quantity = Number(item.quantity) || 1;
+      const customization = item.customization_snapshot || item.customizationSnapshot || {};
+      const details = Object.values(customization)
+        .map((value) => {
+          if (typeof value === 'object' && value !== null) {
+            return sanitizeWhatsAppText(value.value || value.label || '');
+          }
+          return sanitizeWhatsAppText(value);
+        })
+        .filter(Boolean);
+      return `- ${name} x${quantity}${details.length ? ` (${details.join(', ')})` : ''}`;
+    })
+    .join('\n');
 }
 
 function formatPkr(amount) {
@@ -50,77 +223,92 @@ function formatPkr(amount) {
   return `PKR ${Math.round(numeric).toLocaleString('en-PK')}`;
 }
 
-function statusCopy(status) {
-  const normalized = String(status || '').replaceAll('_', ' ');
-  const copy = {
-    'design preparation': 'Our team is preparing the final design and artwork.',
-    'design approval': 'Please review and approve the artwork before production starts.',
-    'payment confirmed': 'Payment is confirmed. Production preparation is next.',
-    'printing in progress': 'Your order is currently in printing.',
-    'quality check': 'Your order is in the final quality check.',
-    dispatched: 'Your order has been dispatched for delivery.',
-    delivered: 'Your order has been delivered.',
-  };
-  return copy[normalized] || 'Our team will continue to update you on your order.';
+function formatBankDetails(order, settings) {
+  if (order?.payment_method === 'cod') {
+    return 'Payment method: Cash on Delivery.\nPlease keep the exact amount ready when your order arrives.';
+  }
+
+  const bank = settings?.payment_methods?.bank_transfer;
+  const lines = ['Payment method: Direct Bank Transfer.'];
+  if (bank?.configured || (bank?.bank_name && bank?.account_number)) {
+    if (bank.bank_name) lines.push(`Bank: ${sanitizeWhatsAppText(bank.bank_name)}`);
+    if (bank.account_title) lines.push(`Account title: ${sanitizeWhatsAppText(bank.account_title)}`);
+    if (bank.account_number) lines.push(`Account number: ${sanitizeWhatsAppText(bank.account_number)}`);
+    if (bank.iban) lines.push(`IBAN: ${sanitizeWhatsAppText(bank.iban)}`);
+    if (bank.instructions) lines.push(sanitizeWhatsAppText(bank.instructions));
+  } else {
+    lines.push('Our team will share the verified bank account details before payment is made.');
+  }
+  return lines.join('\n');
+}
+
+function resolveTemplateText(templateKey, settings) {
+  const custom = settings?.message_templates?.[templateKey];
+  if (typeof custom === 'string' && custom.trim().length > 0) {
+    return custom;
+  }
+  return DEFAULT_MESSAGE_TEMPLATES[templateKey] || DEFAULT_MESSAGE_TEMPLATES.order_confirmed;
 }
 
 export function generateWhatsAppMessage({
   template = 'order_confirmed',
-  order,
+  order = {},
+  quotation = null,
   items = [],
   settings = {},
   reason = '',
 }) {
-  const storeName = sanitizeWhatsAppText(settings.store_info?.name || 'PrintShop');
+  const storeName = sanitizeWhatsAppText(settings.store_info?.name || 'ColorMatic');
   const storePhone = sanitizeWhatsAppText(settings.store_info?.phone || '');
   const storeWhatsapp = sanitizeWhatsAppText(settings.store_info?.whatsapp || '');
-  const customerName = sanitizeWhatsAppText(order?.customer_name || 'Customer');
-  const orderReference = sanitizeWhatsAppText(order?.order_number || '');
-  const address = sanitizeWhatsAppText(order?.delivery_address || '');
-  const total = formatPkr(order?.total_amount);
-  const itemText = formatItems(items);
-  const status = sanitizeWhatsAppText(String(order?.order_status || '').replaceAll('_', ' '));
 
-  const lines = [`Assalam-o-Alaikum ${customerName},`, ''];
+  if (template === 'quotation' || quotation) {
+    const source = quotation || order || {};
+    const templateText = resolveTemplateText('quotation', settings);
+    const values = {
+      customer_name: sanitizeWhatsAppText(source.customer_name || 'Customer'),
+      quote_number: sanitizeWhatsAppText(source.quote_number || source.order_number || ''),
+      items: formatItems(items),
+      delivery_fee: formatPkr(source.delivery_fee ?? 0),
+      total: formatPkr(source.proposed_total ?? source.total_amount ?? 0),
+      turnaround: sanitizeWhatsAppText(source.estimated_turnaround || 'To be confirmed'),
+      valid_until: sanitizeWhatsAppText(source.valid_until || 'To be confirmed'),
+      store_name: storeName,
+      store_phone: storePhone,
+      store_whatsapp: storeWhatsapp,
+    };
 
-  if (template === 'cancelled') {
-    lines.push(`Your order ${orderReference} has been cancelled.`);
-    const safeReason = sanitizeWhatsAppText(reason);
-    if (safeReason) lines.push(`Reason: ${safeReason}`);
-    lines.push('', 'Please contact us if you have questions.');
-  } else if (template === 'payment_instructions') {
-    lines.push(`Payment information for order ${orderReference}:`);
-    if (order?.payment_method === 'cod') {
-      lines.push('Payment method: Cash on Delivery.', `Please keep ${total} ready when your order arrives.`);
-    } else {
-      const bank = settings.payment_methods?.bank_transfer;
-      lines.push('Payment method: Direct Bank Transfer.');
-      if (bank?.configured) {
-        if (bank.bank_name) lines.push(`Bank: ${sanitizeWhatsAppText(bank.bank_name)}`);
-        if (bank.account_title) lines.push(`Account title: ${sanitizeWhatsAppText(bank.account_title)}`);
-        if (bank.account_number) lines.push(`Account number: ${sanitizeWhatsAppText(bank.account_number)}`);
-        if (bank.iban) lines.push(`IBAN: ${sanitizeWhatsAppText(bank.iban)}`);
-      } else {
-        lines.push('Our team will share the verified bank account details before payment is made.');
-      }
-      lines.push(`Amount: ${total}`);
-    }
-  } else {
-    if (template === 'order_confirmed') {
-      lines.push(`Your order ${orderReference} has been confirmed.`);
-      lines.push('Next step: our team will prepare the design for approval.');
-    } else {
-      lines.push(`Update for order ${orderReference}:`);
-      lines.push(`Current status: ${status || 'updated'}.`);
-      lines.push(statusCopy(order?.order_status));
-    }
+    const rendered = renderMessageTemplate(templateText, values)
+      .replace(/\s*\|\s*$/gm, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    return rendered;
   }
 
-  lines.push('', 'Order items:', itemText, '', `Total: ${total}`);
-  if (address) lines.push(`Delivery address: ${address}`);
-  lines.push('', `Thank you,`, `${storeName}${storePhone ? ` | ${storePhone}` : ''}${storeWhatsapp ? ` | WhatsApp ${storeWhatsapp}` : ''}`);
+  const safeTemplateKey = DEFAULT_MESSAGE_TEMPLATES[template] ? template : 'order_confirmed';
+  const templateText = resolveTemplateText(safeTemplateKey, settings);
+  const safeReason = sanitizeWhatsAppText(reason);
+  const values = {
+    customer_name: sanitizeWhatsAppText(order?.customer_name || 'Customer'),
+    order_number: sanitizeWhatsAppText(order?.order_number || ''),
+    status: sanitizeWhatsAppText(String(order?.order_status || 'updated').replaceAll('_', ' ')),
+    total: formatPkr(order?.total_amount),
+    items: formatItems(items),
+    address: sanitizeWhatsAppText(order?.delivery_address || ''),
+    city: sanitizeWhatsAppText(order?.city || ''),
+    store_name: storeName,
+    store_phone: storePhone,
+    store_whatsapp: storeWhatsapp,
+    bank_details: formatBankDetails(order, settings),
+    reason: safeReason || 'Not specified',
+  };
 
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return renderMessageTemplate(templateText, values)
+    .replace(/\s*\|\s*$/gm, '')
+    .replace(/^Delivery address:\s*$/gm, '')
+    .replace(/^Reason:\s*Not specified$/gm, safeReason ? `Reason: ${safeReason}` : '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 export function buildWhatsAppUrl(number, message) {

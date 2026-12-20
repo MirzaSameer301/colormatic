@@ -4,9 +4,9 @@ export function Card({ className, padded = true, hover = false, children, ...pro
   return (
     <div
       className={cn(
-        'rounded-card border border-border bg-surface shadow-subtle',
+        'rounded-card glass-solid',
         padded && 'p-5 sm:p-6',
-        hover && 'transition-shadow duration-200 ease-smooth hover:shadow-card',
+        hover && 'transition-[transform,box-shadow] duration-200 ease-smooth hover:-translate-y-0.5 hover:shadow-elevated',
         className
       )}
       {...props}

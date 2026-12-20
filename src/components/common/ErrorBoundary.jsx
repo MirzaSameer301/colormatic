@@ -27,7 +27,7 @@ export class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center px-4 py-16">
+        <div className="relative isolate flex min-h-screen items-center justify-center px-4 py-16">
           <PageBackground />
           <GlassPanel variant="light" className="w-full max-w-md p-8 text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">

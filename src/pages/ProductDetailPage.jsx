@@ -409,7 +409,7 @@ export default function ProductDetailPage({ onAddToCart }) {
                   </div>
 
                   {tiers.length > 0 && (
-                    <div className="rounded-control border border-border bg-canvas p-3.5">
+                    <div className="rounded-control border border-white/50 bg-white/45 p-3.5">
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Bulk Savings
                       </p>
@@ -481,11 +481,11 @@ export default function ProductDetailPage({ onAddToCart }) {
             </Card>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex items-start gap-2.5 rounded-control border border-border bg-surface p-3.5 text-xs text-muted">
+              <div className="flex items-start gap-2.5 rounded-control glass-solid p-3.5 text-xs text-muted">
                 <Truck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                 <span>Nationwide delivery across Pakistan with protective packaging.</span>
               </div>
-              <div className="flex items-start gap-2.5 rounded-control border border-border bg-surface p-3.5 text-xs text-muted">
+              <div className="flex items-start gap-2.5 rounded-control glass-solid p-3.5 text-xs text-muted">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
                 <span>Private artwork handling — never published or shared.</span>
               </div>

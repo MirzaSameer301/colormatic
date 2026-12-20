@@ -8,7 +8,7 @@ import { ArtworkUploader } from '@/features/products/ArtworkUploader';
 import { CustomizationEngine } from '@/features/products/CustomizationEngine';
 import { calculateDeliveryFee } from '@/lib/pricingEngine';
 import { getProductPath, ROUTE_PATHS } from '@/routes/routePaths';
-import { getPublicSiteSettings } from '@/services/settingsService';
+import { useStoreSettings } from '@/hooks/useStoreSettings';
 import { resolveCatalogImageUrl } from '@/services/storageService';
 import { useCartStore } from '@/stores/useCartStore';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -22,12 +22,7 @@ export default function CartPage() {
   const subtotal = useCartStore((state) =>
     state.items.reduce((sum, item) => sum + (Number(item.estimatedLineTotal) || 0), 0)
   );
-
-  const [deliverySettings, setDeliverySettings] = useState({
-    flat_fee_pkr: 350,
-    free_delivery_threshold_pkr: 10000,
-    estimated_days_label: '3–5 business days across Pakistan',
-  });
+  const { deliverySettings } = useStoreSettings();
 
   const [editingItem, setEditingItem] = useState(null);
   const [editOptions, setEditOptions] = useState({});
@@ -50,20 +45,9 @@ export default function CartPage() {
     };
   }, [validatePersistedCart]);
 
-  useEffect(() => {
-    let active = true;
-    getPublicSiteSettings().then((res) => {
-      if (!active || !res.data?.delivery_settings) return;
-      setDeliverySettings(res.data.delivery_settings);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   const deliveryFee = calculateDeliveryFee(subtotal, deliverySettings);
   const estimatedTotal = subtotal + deliveryFee;
-  const freeThreshold = Number(deliverySettings?.free_delivery_threshold_pkr ?? 10000);
+  const freeThreshold = Number(deliverySettings?.free_delivery_threshold_pkr ?? 0);
   const remainingForFreeDelivery = Math.max(0, freeThreshold - subtotal);
 
   const openEditModal = (item) => {
@@ -226,7 +210,7 @@ export default function CartPage() {
                 <h2 className="font-heading text-lg font-bold text-ink">Order Summary</h2>
 
                 {freeThreshold > 0 && (
-                  <div className="rounded-control border border-border bg-canvas px-3.5 py-2.5 text-xs text-muted">
+                  <div className="rounded-control border border-white/50 bg-white/45 px-3.5 py-2.5 text-xs text-muted">
                     {remainingForFreeDelivery > 0 ? (
                       <>
                         Add <strong className="text-ink">{formatCurrency(remainingForFreeDelivery)}</strong>{' '}

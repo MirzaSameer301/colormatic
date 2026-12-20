@@ -8,7 +8,7 @@ import { Button, Input, Textarea } from '@/components/ui';
 import { ArtworkUploader } from '@/features/products/ArtworkUploader';
 import { CustomizationEngine } from '@/features/products/CustomizationEngine';
 import { submitQuotation } from '@/services/quotationService';
-import { buildWhatsAppUrl } from '@/utils/whatsapp';
+import { useStoreSettings } from '@/hooks/useStoreSettings';
 
 const buildSchema = (minQty) =>
   z.object({
@@ -27,9 +27,11 @@ const buildSchema = (minQty) =>
       .int('Quantity must be a whole number')
       .min(minQty, `Minimum order quantity is ${minQty}`),
     notes: z.string().trim().optional(),
+    website: z.string().optional(),
   });
 
 export function QuotationRequestForm({ product }) {
+  const { storeInfo, buildWhatsAppLink } = useStoreSettings();
   const minQty = Math.max(1, Number(product?.min_order_quantity) || 1);
   const [customValues, setCustomValues] = useState({});
   const [customErrors, setCustomErrors] = useState({});
@@ -57,6 +59,7 @@ export function QuotationRequestForm({ product }) {
       printing_requirements: '',
       quantity: minQty,
       notes: '',
+      website: '',
     },
   });
 
@@ -95,6 +98,7 @@ export function QuotationRequestForm({ product }) {
         email: values.email || null,
         city: values.city,
         notes: values.notes || null,
+        website: values.website || '',
         items: [
           {
             product_id: product.id,
@@ -137,13 +141,18 @@ export function QuotationRequestForm({ product }) {
     );
   }
 
-  const whatsappSummary = buildWhatsAppUrl(
-    `Assalam-o-Alaikum ColorMatic! I need a custom quote for *${product.name}* (SKU: ${product.sku}), approx quantity: ${watchedQty || minQty}.`
+  const whatsappSummary = buildWhatsAppLink(
+    `Assalam-o-Alaikum ${storeInfo.name || 'team'}! I need a custom quote for *${product.name}* (SKU: ${product.sku}), approx quantity: ${watchedQty || minQty}.`
   );
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
-      <div className="rounded-control border border-warning/30 bg-warning-soft px-4 py-3 text-xs leading-relaxed text-ink">
+      <div aria-hidden="true" className="hidden">
+        <label htmlFor="quote-website">Website</label>
+        <input id="quote-website" type="text" tabIndex={-1} autoComplete="off" {...register('website')} />
+      </div>
+
+      <div className="rounded-control border border-amber-700/30 bg-warning-soft px-4 py-3 text-xs leading-relaxed text-ink">
         This product requires custom pricing based on dimensions, materials, and quantity. It is
         submitted as a quotation request instead of standard checkout.
       </div>
@@ -269,17 +278,19 @@ export function QuotationRequestForm({ product }) {
         <Button type="submit" size="lg" loading={isSubmitting} className="flex-1">
           Submit Quotation Request
         </Button>
-        <a
-          href={whatsappSummary}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="sm:w-auto"
-        >
-          <Button type="button" variant="outline" size="lg" className="w-full">
-            <MessageCircle className="h-4 w-4 text-success" />
-            Ask on WhatsApp
-          </Button>
-        </a>
+        {whatsappSummary && (
+          <a
+            href={whatsappSummary}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sm:w-auto"
+          >
+            <Button type="button" variant="outline" size="lg" className="w-full">
+              <MessageCircle className="h-4 w-4 text-success" />
+              Ask on WhatsApp
+            </Button>
+          </a>
+        )}
       </div>
     </form>
   );

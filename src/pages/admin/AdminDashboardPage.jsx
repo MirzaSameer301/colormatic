@@ -24,6 +24,8 @@ import { Badge, Button, Card, Input, Select } from '@/components/ui';
 import { getAdminDashboardAnalytics, getAnalyticsDateRange } from '@/services/analyticsService';
 import { formatCurrency } from '@/utils/formatCurrency';
 import { getNeedsConfirmationOrders } from '@/services/adminService';
+import { getNeedsAttentionQuotations } from '@/services/adminQuotationService';
+import { getAdminOrderPath, getAdminQuotationPath } from '@/routes/routePaths';
 
 const emptyAnalytics = {
   kpis: { gross_order_value: 0, paid_revenue: 0, pending_payments: 0, cancelled_value: 0, refunded_amount: 0, total_orders: 0, cancelled_orders: 0, average_order_value: 0, pending_orders: 0, completed_orders: 0, total_products: 0 },
@@ -41,6 +43,7 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [needsConfirmation, setNeedsConfirmation] = useState([]);
+  const [newQuotations, setNewQuotations] = useState([]);
 
   const load = useCallback(async (selectedRange) => {
     setLoading(true); setError('');
@@ -56,6 +59,9 @@ export default function AdminDashboardPage() {
     getNeedsConfirmationOrders(5)
       .then((orders) => active && setNeedsConfirmation(orders))
       .catch(() => active && setNeedsConfirmation([]));
+    getNeedsAttentionQuotations(5)
+      .then((quotes) => active && setNewQuotations(quotes))
+      .catch(() => active && setNewQuotations([]));
     return () => { active = false; };
   }, []);
 
@@ -111,22 +117,76 @@ export default function AdminDashboardPage() {
 
       {loading ? <LoadingState fullScreen label="Loading analytics…" /> : error ? <Card className="mt-6"><EmptyState title="Analytics unavailable" description={error} /></Card> : (
         <>
-          {needsConfirmation.length > 0 && (
-            <section className="mt-6 rounded-card border border-warning/40 bg-warning-soft p-5">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-warning">Needs confirmation</p>
-                  <h2 className="mt-1 font-heading text-lg font-bold text-ink">{needsConfirmation.length} new order{needsConfirmation.length === 1 ? '' : 's'} awaiting confirmation</h2>
-                </div>
-                <Link to="/admin/orders?status=awaiting_confirmation"><Button variant="outline" size="sm">View all</Button></Link>
+          {(needsConfirmation.length > 0 || newQuotations.length > 0) && (
+            <section className="mt-6 rounded-card glass-solid border border-amber-400/60 p-5">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-warning">Needs attention</p>
+                <h2 className="mt-1 font-heading text-lg font-bold text-ink">
+                  {needsConfirmation.length + newQuotations.length} item{needsConfirmation.length + newQuotations.length === 1 ? '' : 's'} waiting for review
+                </h2>
               </div>
-              <div className="mt-4 divide-y divide-warning/20">
-                {needsConfirmation.map((order) => (
-                  <Link key={order.id} to={`/admin/orders/${order.id}`} className="flex items-center justify-between gap-3 py-3">
-                    <div><p className="font-semibold text-ink">{order.order_number}</p><p className="text-xs text-muted">{order.customer_name}</p></div>
-                    <p className="font-semibold text-ink">{formatCurrency(order.total_amount)}</p>
-                  </Link>
-                ))}
+
+              <div className="mt-4 grid gap-6 lg:grid-cols-2">
+                {needsConfirmation.length > 0 && (
+                  <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-2 pb-2">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-ink opacity-75">
+                        Orders awaiting confirmation ({needsConfirmation.length})
+                      </p>
+                      <Link to="/admin/orders?status=awaiting_confirmation">
+                        <Button variant="outline" size="sm">View all</Button>
+                      </Link>
+                    </div>
+                    <div className="divide-y divide-amber-700/20">
+                      {needsConfirmation.map((order) => (
+                        <Link
+                          key={order.id}
+                          to={getAdminOrderPath(order.id)}
+                          className="flex items-center justify-between gap-3 py-2.5 transition-opacity hover:opacity-80"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-ink">{order.order_number}</p>
+                            <p className="truncate text-xs text-muted">{order.customer_name}</p>
+                          </div>
+                          <p className="shrink-0 font-semibold text-ink">{formatCurrency(order.total_amount)}</p>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {newQuotations.length > 0 && (
+                  <div className="min-w-0">
+                    <div className="flex items-center justify-between gap-2 pb-2">
+                      <p className="text-xs font-semibold uppercase tracking-wider text-ink opacity-75">
+                        New quotation requests ({newQuotations.length})
+                      </p>
+                      <Link to="/admin/quotations?status=new">
+                        <Button variant="outline" size="sm">View all</Button>
+                      </Link>
+                    </div>
+                    <div className="divide-y divide-amber-700/20">
+                      {newQuotations.map((quote) => (
+                        <Link
+                          key={quote.id}
+                          to={getAdminQuotationPath(quote.id)}
+                          className="flex items-center justify-between gap-3 py-2.5 transition-opacity hover:opacity-80"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-ink">{quote.quote_number}</p>
+                            <p className="truncate text-xs text-muted">{quote.customer_name}</p>
+                          </div>
+                          <p className="shrink-0 text-xs font-medium text-muted">
+                            {new Date(quote.created_at).toLocaleDateString('en-PK', {
+                              month: 'short',
+                              day: 'numeric',
+                            })}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </section>
           )}

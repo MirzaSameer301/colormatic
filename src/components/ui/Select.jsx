@@ -39,10 +39,10 @@ export const Select = forwardRef(function Select(
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? errorId : hint ? hintId : undefined}
           className={cn(
-            'w-full h-12 appearance-none rounded-2xl border bg-surface pl-4 pr-10 text-base text-ink transition-colors duration-150',
-            'hover:border-border-strong focus:border-accent-hover focus:outline-none',
-            error ? 'border-danger focus:border-danger' : 'border-border',
-            'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted',
+            'w-full h-12 appearance-none rounded-2xl border bg-white/75 backdrop-blur-sm pl-4 pr-10 text-base text-ink transition-colors duration-150',
+            'hover:border-border-strong focus:border-accent-hover focus:bg-white/90 focus:outline-none',
+            error ? 'border-danger focus:border-danger' : 'border-white/60',
+            'disabled:cursor-not-allowed disabled:bg-white/40 disabled:text-muted',
             className
           )}
           {...props}

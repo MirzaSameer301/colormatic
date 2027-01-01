@@ -29,6 +29,9 @@ export default {
         },
         border: 'var(--color-border)',
         'border-strong': 'var(--color-border-strong)',
+        lavender400: 'var(--color-lavender-400)',
+        lavender500: 'var(--color-lavender-500)',
+        lavender600: 'var(--color-lavender-600)',
         orange400: 'var(--color-orange-400)',
         orange500: 'var(--color-orange-500)',
         orange600: 'var(--color-orange-600)',
@@ -60,9 +63,9 @@ export default {
         control: '0.625rem',
       },
       boxShadow: {
-        subtle: '0 1px 2px 0 rgba(32, 33, 31, 0.04)',
-        card: '0 4px 16px -4px rgba(32, 33, 31, 0.06)',
-        elevated: '0 16px 40px -12px rgba(32, 33, 31, 0.14)',
+        subtle: '0 1px 2px 0 rgba(36, 20, 52, 0.05)',
+        card: '0 4px 16px -4px rgba(36, 20, 52, 0.08)',
+        elevated: '0 16px 40px -12px rgba(36, 20, 52, 0.16)',
       },
       transitionTimingFunction: {
         smooth: 'cubic-bezier(0.22, 1, 0.36, 1)',

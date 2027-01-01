@@ -23,7 +23,13 @@ import { ROUTE_PATHS } from '@/routes/routePaths';
 import { getActiveCategories } from '@/services/categoryService';
 import { getHomeCollections } from '@/services/productService';
 import { buildWhatsAppUrl } from '@/utils/whatsapp';
-import { HeroMosaic } from '@/components/motion';
+
+const HERO_HIGHLIGHTS = [
+  { label: 'Custom Apparel', to: `${ROUTE_PATHS.PRODUCTS}?q=apparel` },
+  { label: 'Personalized Mugs', to: `${ROUTE_PATHS.PRODUCTS}?q=mug` },
+  { label: 'Wedding Cards', to: `${ROUTE_PATHS.PRODUCTS}?q=wedding` },
+  { label: 'Gift Collections', to: `${ROUTE_PATHS.PRODUCTS}?q=gift` },
+];
 
 const PRINTING_SERVICES = [
   { icon: Printer, title: 'Digital Printing', description: 'Sharp short-run cards, flyers, certificates and stationery.' },
@@ -49,7 +55,7 @@ const BENEFITS = [
 const FINISHES = [
   { name: 'Matte', description: 'Flat, calm and low glare.', className: 'bg-surface-muted' },
   { name: 'Gloss', description: 'Bright and reflective.', className: 'foil-gloss-sheen bg-surface' },
-  { name: 'Soft-touch', description: 'Velvety feel with a soft finish.', className: 'bg-surface shadow-[inset_0_0_22px_rgba(27,15,11,0.12)]' },
+  { name: 'Soft-touch', description: 'Velvety feel with a soft finish.', className: 'bg-surface shadow-[inset_0_0_22px_rgba(36,20,52,0.12)]' },
   { name: 'Foil', description: 'Metallic highlights that catch light.', className: 'finish-foil' },
   { name: 'Kraft', description: 'Natural, recycled and tactile.', className: 'finish-kraft' },
 ];
@@ -105,27 +111,64 @@ export default function HomePage() {
   return (
     <>
       <SeoHead canonicalPath={ROUTE_PATHS.HOME} jsonLd={orgJsonLd} />
-      <section className="mx-auto max-w-[1280px] px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pb-20 lg:pt-16">
-        <div className="grid min-h-[min(680px,calc(100svh-10rem))] items-center gap-8 lg:grid-cols-12 lg:gap-10">
+      <section className="relative overflow-hidden pb-12 pt-10 sm:pb-16 sm:pt-14 lg:pb-20 lg:pt-16">
+        {/* Desktop seamless right-to-left blended image layer */}
+        <m.div
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 1.03 }}
+          animate={{ opacity: 0.94, scale: 1 }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="hero-blend-y pointer-events-none absolute inset-y-0 right-0 hidden w-[68%] lg:block xl:w-[65%]"
+        >
+          <div className="hero-blend-x h-full w-full">
+            <img
+              src="/assets/aistudio/image_886d53ff.png"
+              alt=""
+              referrerPolicy="no-referrer"
+              loading="eager"
+              className="h-full w-full object-cover object-right"
+            />
+          </div>
+        </m.div>
+
+        <div className="relative z-10 mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
           <m.div
             initial="hidden"
             animate="visible"
             variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.06 } } }}
-            className="lg:col-span-6"
+            className="max-w-xl lg:max-w-[560px]"
           >
-            <m.p variants={reveal} className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.18em] text-ink">
-              <span className="h-1.5 w-1.5 rounded-full bg-ink" aria-hidden="true" />
-              Pakistan&apos;s print studio
+            <m.p variants={reveal} className="text-xs font-semibold uppercase tracking-[0.2em] text-plum">
+              Your ideas, your style
             </m.p>
-            <m.h1 variants={reveal} className="mt-5 max-w-[760px] font-heading text-[clamp(2.75rem,7vw,6rem)] font-extrabold leading-[0.95] tracking-[-0.03em] text-ink">
-              Let us print your{' '}
-              <span className="inline-flex h-[0.7em] w-[1.6em] rounded-full border-2 border-ink align-[0.08em]" aria-hidden="true" />
-              {' '}<span className="instrument-accent">next big idea</span>.
+            <m.h1
+              variants={reveal}
+              className="mt-4 max-w-[18ch] text-balance font-heading text-[clamp(2.5rem,5vw,4.35rem)] font-extrabold leading-[0.98] tracking-[-0.03em] text-ink"
+            >
+              Make It Personal.{' '}
+              <span className="block">
+                Make It <span className="instrument-accent text-plum">ColorMatic.</span>
+              </span>
             </m.h1>
-            <m.p variants={reveal} className="mt-6 max-w-[34ch] text-[18px] leading-[1.6] text-ink/78">
-              Business cards, packaging, apparel and signage, printed in Pakistan with clear PKR pricing.
+            <m.p variants={reveal} className="mt-5 max-w-[42ch] text-base leading-[1.65] text-ink/80 sm:text-lg">
+              From everyday essentials to unforgettable gifts, create something that feels uniquely yours.
             </m.p>
-            <m.form variants={reveal} onSubmit={submitSearch} className="mt-7 flex max-w-xl items-center rounded-full bg-surface p-1.5">
+            <m.div
+              variants={reveal}
+              className="mt-6 grid grid-cols-2 gap-x-6 gap-y-2.5 border-y border-ink/15 py-4 sm:max-w-lg"
+            >
+              {HERO_HIGHLIGHTS.map((item) => (
+                <Link
+                  key={item.label}
+                  to={item.to}
+                  className="group inline-flex items-center justify-between gap-2 whitespace-nowrap text-sm font-semibold text-ink transition-colors hover:text-accent-hover"
+                >
+                  <span className="truncate">{item.label}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
+                </Link>
+              ))}
+            </m.div>
+            <m.form variants={reveal} onSubmit={submitSearch} className="mt-6 flex max-w-xl items-center rounded-full bg-surface p-1.5 shadow-subtle">
               <label htmlFor="hero-search" className="sr-only">Search printing products</label>
               <Search className="ml-3 h-5 w-5 shrink-0 text-ink" aria-hidden="true" />
               <input
@@ -133,15 +176,15 @@ export default function HomePage() {
                 type="search"
                 value={heroSearch}
                 onChange={(event) => setHeroSearch(event.target.value)}
-                placeholder="Search business cards, boxes, mugs..."
-                className="h-11 min-w-0 flex-1 rounded-2xl bg-transparent px-3 text-base text-ink placeholder:text-ink/65 focus:outline-none"
+                placeholder="Search apparel, mugs, wedding cards, gifts..."
+                className="h-11 min-w-0 flex-1 rounded-2xl bg-transparent px-3 text-base text-ink placeholder:text-muted focus:outline-none"
               />
               <m.button
                 type="submit"
                 whileHover={{ rotate: 2 }}
                 whileTap={{ scale: 0.96 }}
                 aria-label="Search products"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-white"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-white transition-colors hover:bg-plum"
               >
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
               </m.button>
@@ -153,10 +196,23 @@ export default function HomePage() {
               </a>
             </m.div>
           </m.div>
-          <div className="flex justify-center lg:col-span-6 lg:justify-end">
-            <HeroMosaic />
-          </div>
         </div>
+
+        {/* Mobile / tablet borderless soft-fade image */}
+        <m.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 0.94, y: 0 }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          className="hero-blend-mobile mt-6 aspect-[16/10] w-full overflow-hidden lg:hidden"
+        >
+          <img
+            src="/assets/aistudio/image_886d53ff.png"
+            alt="Custom printed pink hoodie, embroidered cap, personalized mug, scented candle, notebooks, and pastel gift boxes by ColorMatic"
+            referrerPolicy="no-referrer"
+            loading="eager"
+            className="h-full w-full object-cover object-center"
+          />
+        </m.div>
       </section>
 
       <div className="mx-auto max-w-[1280px] space-y-6 px-4 sm:px-6 lg:space-y-8 lg:px-8">

@@ -8,7 +8,7 @@ export function PageBackground() {
       <svg
         viewBox="0 0 380 380"
         fill="none"
-        className="absolute -right-12 -top-10 h-64 w-64 text-cream opacity-25 sm:h-80 sm:w-80 lg:h-[26rem] lg:w-[26rem]"
+        className="absolute -right-12 -top-10 h-64 w-64 text-white opacity-45 sm:h-80 sm:w-80 lg:h-[26rem] lg:w-[26rem]"
       >
         <g stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
           {/* Main stem */}
@@ -66,7 +66,7 @@ export function PageBackground() {
       <svg
         viewBox="0 0 400 400"
         fill="none"
-        className="absolute -bottom-14 -left-14 h-72 w-72 text-cream opacity-25 sm:h-[22rem] sm:w-[22rem] lg:h-[28rem] lg:w-[28rem]"
+        className="absolute -bottom-14 -left-14 h-72 w-72 text-white opacity-45 sm:h-[22rem] sm:w-[22rem] lg:h-[28rem] lg:w-[28rem]"
       >
         <g stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
           {/* Two curving stems */}
@@ -128,7 +128,7 @@ export function PageBackground() {
       <svg
         viewBox="0 0 180 260"
         fill="none"
-        className="absolute -left-8 top-[34%] hidden h-56 w-40 text-cream opacity-20 lg:block"
+        className="absolute -left-8 top-[34%] hidden h-56 w-40 text-white opacity-35 lg:block"
       >
         <g stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M10 242C44 190 66 138 78 68" />
@@ -144,7 +144,7 @@ export function PageBackground() {
       <svg
         viewBox="0 0 220 220"
         fill="none"
-        className="absolute -right-8 bottom-[16%] hidden h-48 w-48 text-cream opacity-20 md:block lg:h-60 lg:w-60"
+        className="absolute -right-8 bottom-[16%] hidden h-48 w-48 text-white opacity-35 md:block lg:h-60 lg:w-60"
       >
         <g stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M210 198C168 158 142 126 112 78" />

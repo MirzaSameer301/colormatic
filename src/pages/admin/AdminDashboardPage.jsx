@@ -50,7 +50,7 @@ const emptyAnalytics = {
   daily: [], order_status: [], payment_status: [], best_selling_products: [], category_sales: [], recent_orders: [],
 };
 
-const CHART_COLORS = ['#B85C38', '#44718A', '#5F8055', '#C59A45', '#8B6D79'];
+const CHART_COLORS = ['#7C4DB8', '#4F7B9B', '#3A7D62', '#C06C98', '#6E5880'];
 
 export default function AdminDashboardPage() {
   const [mode, setMode] = useState('monthly');
@@ -290,7 +290,7 @@ export default function AdminDashboardPage() {
             <section className="mt-6 grid gap-6 xl:grid-cols-12">
               <Card className="xl:col-span-8">
                 <h2 className="font-heading text-lg font-bold text-ink">Total, Cost &amp; Profit Trend</h2>
-                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><AreaChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid stroke="#E5E0D8" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#77716C', fontSize: 12 }} /><YAxis tick={{ fill: '#77716C', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><Tooltip formatter={(value) => formatCurrency(value)} /><Legend /><Area type="monotone" dataKey="gross_sales" name="Total sales" stroke="#B85C38" fill="#B85C38" fillOpacity={0.14} strokeWidth={2} /><Area type="monotone" dataKey="cost" name="Product cost" stroke="#8B6D79" fill="#8B6D79" fillOpacity={0.12} strokeWidth={2} /><Area type="monotone" dataKey="profit" name="Profit" stroke="#5F8055" fill="#5F8055" fillOpacity={0.18} strokeWidth={2} /></AreaChart></ResponsiveContainer></div>
+                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><AreaChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid stroke="#E6DDF0" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#5E4D70', fontSize: 12 }} /><YAxis tick={{ fill: '#5E4D70', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><Tooltip formatter={(value) => formatCurrency(value)} /><Legend /><Area type="monotone" dataKey="gross_sales" name="Total sales" stroke="#7C4DB8" fill="#7C4DB8" fillOpacity={0.14} strokeWidth={2} /><Area type="monotone" dataKey="cost" name="Product cost" stroke="#C06C98" fill="#C06C98" fillOpacity={0.12} strokeWidth={2} /><Area type="monotone" dataKey="profit" name="Profit" stroke="#3A7D62" fill="#3A7D62" fillOpacity={0.18} strokeWidth={2} /></AreaChart></ResponsiveContainer></div>
               </Card>
 
               <Card className="xl:col-span-4">
@@ -300,12 +300,12 @@ export default function AdminDashboardPage() {
 
               <Card className="xl:col-span-6">
                 <h2 className="font-heading text-lg font-bold text-ink">Orders Over Time</h2>
-                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><BarChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid stroke="#E5E0D8" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#77716C', fontSize: 12 }} /><YAxis allowDecimals={false} tick={{ fill: '#77716C', fontSize: 12 }} /><Tooltip /><Bar dataKey="orders" name="Orders" fill="#44718A" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
+                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><BarChart data={dailyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid stroke="#E6DDF0" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#5E4D70', fontSize: 12 }} /><YAxis allowDecimals={false} tick={{ fill: '#5E4D70', fontSize: 12 }} /><Tooltip /><Bar dataKey="orders" name="Orders" fill="#4F7B9B" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
               </Card>
 
               <Card className="xl:col-span-6">
                 <h2 className="font-heading text-lg font-bold text-ink">Monthly Revenue Comparison</h2>
-                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><BarChart data={monthlyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid stroke="#E5E0D8" strokeDasharray="3 3" /><XAxis dataKey="month" tick={{ fill: '#77716C', fontSize: 12 }} /><YAxis tick={{ fill: '#77716C', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><Tooltip formatter={(value) => formatCurrency(value)} /><Bar dataKey="revenue" name="Paid revenue" fill="#B85C38" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
+                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><BarChart data={monthlyData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}><CartesianGrid stroke="#E6DDF0" strokeDasharray="3 3" /><XAxis dataKey="month" tick={{ fill: '#5E4D70', fontSize: 12 }} /><YAxis tick={{ fill: '#5E4D70', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><Tooltip formatter={(value) => formatCurrency(value)} /><Bar dataKey="revenue" name="Paid revenue" fill="#7C4DB8" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
               </Card>
 
               <Card className="xl:col-span-6">
@@ -315,17 +315,17 @@ export default function AdminDashboardPage() {
 
               <Card className="xl:col-span-6">
                 <h2 className="font-heading text-lg font-bold text-ink">Best-Selling Products</h2>
-                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><BarChart data={bestProductsData} layout="vertical" margin={{ top: 8, right: 16, left: 18, bottom: 0 }}><CartesianGrid stroke="#E5E0D8" strokeDasharray="3 3" /><XAxis type="number" allowDecimals={false} tick={{ fill: '#77716C', fontSize: 12 }} /><YAxis type="category" dataKey="name" width={100} tick={{ fill: '#77716C', fontSize: 11 }} /><Tooltip /><Bar dataKey="quantity" name="Units" fill="#5F8055" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer></div>
+                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><BarChart data={bestProductsData} layout="vertical" margin={{ top: 8, right: 16, left: 18, bottom: 0 }}><CartesianGrid stroke="#E6DDF0" strokeDasharray="3 3" /><XAxis type="number" allowDecimals={false} tick={{ fill: '#5E4D70', fontSize: 12 }} /><YAxis type="category" dataKey="name" width={100} tick={{ fill: '#5E4D70', fontSize: 11 }} /><Tooltip /><Bar dataKey="quantity" name="Units" fill="#3A7D62" radius={[0, 4, 4, 0]} /></BarChart></ResponsiveContainer></div>
               </Card>
 
               <Card className="xl:col-span-12">
                 <h2 className="font-heading text-lg font-bold text-ink">Category-Wise Sales</h2>
-                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><BarChart data={categorySalesData} margin={{ top: 8, right: 8, left: 0, bottom: 24 }}><CartesianGrid stroke="#E5E0D8" strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fill: '#77716C', fontSize: 11 }} angle={-25} textAnchor="end" height={60} /><YAxis tick={{ fill: '#77716C', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><Tooltip formatter={(value) => formatCurrency(value)} /><Legend /><Bar dataKey="revenue" name="Sales" fill="#C59A45" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
+                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><BarChart data={categorySalesData} margin={{ top: 8, right: 8, left: 0, bottom: 24 }}><CartesianGrid stroke="#E6DDF0" strokeDasharray="3 3" /><XAxis dataKey="name" tick={{ fill: '#5E4D70', fontSize: 11 }} angle={-25} textAnchor="end" height={60} /><YAxis tick={{ fill: '#5E4D70', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><Tooltip formatter={(value) => formatCurrency(value)} /><Legend /><Bar dataKey="revenue" name="Sales" fill="#C06C98" radius={[4, 4, 0, 0]} /></BarChart></ResponsiveContainer></div>
               </Card>
 
               <Card className="xl:col-span-12">
                 <h2 className="font-heading text-lg font-bold text-ink">Revenue and Order Volume</h2>
-                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><LineChart data={dailyData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}><CartesianGrid stroke="#E5E0D8" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#77716C', fontSize: 12 }} /><YAxis yAxisId="revenue" tick={{ fill: '#77716C', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><YAxis yAxisId="orders" orientation="right" allowDecimals={false} tick={{ fill: '#77716C', fontSize: 12 }} /><Tooltip /><Legend /><Line yAxisId="revenue" type="monotone" dataKey="revenue" name="Paid revenue" stroke="#B85C38" strokeWidth={2} dot={false} /><Line yAxisId="orders" type="monotone" dataKey="orders" name="Orders" stroke="#44718A" strokeWidth={2} dot={false} /></LineChart></ResponsiveContainer></div>
+                <div className="mt-4 h-80"><ResponsiveContainer width="100%" height="100%"><LineChart data={dailyData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}><CartesianGrid stroke="#E6DDF0" strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fill: '#5E4D70', fontSize: 12 }} /><YAxis yAxisId="revenue" tick={{ fill: '#5E4D70', fontSize: 12 }} tickFormatter={(value) => formatCurrency(value)} /><YAxis yAxisId="orders" orientation="right" allowDecimals={false} tick={{ fill: '#5E4D70', fontSize: 12 }} /><Tooltip /><Legend /><Line yAxisId="revenue" type="monotone" dataKey="revenue" name="Paid revenue" stroke="#7C4DB8" strokeWidth={2} dot={false} /><Line yAxisId="orders" type="monotone" dataKey="orders" name="Orders" stroke="#4F7B9B" strokeWidth={2} dot={false} /></LineChart></ResponsiveContainer></div>
               </Card>
             </section>
           )}

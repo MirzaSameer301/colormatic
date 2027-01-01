@@ -9,7 +9,7 @@ import { EmptyState, SeoHead } from '@/components/common';
 import { Button, Card, Input, Textarea } from '@/components/ui';
 import { PAYMENT_METHODS } from '@/config/constants';
 import { ArtworkUploader } from '@/features/products/ArtworkUploader';
-import { calculateDeliveryFee } from '@/lib/pricingEngine';
+import { calculateAdvancePayment, calculateDeliveryFee } from '@/lib/pricingEngine';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { createOrder, createSubmissionKey } from '@/services/orderService';
 import { useStoreSettings } from '@/hooks/useStoreSettings';
@@ -88,6 +88,7 @@ export default function CheckoutPage() {
   const selectedMethod = watch('payment_method');
   const deliveryFee = calculateDeliveryFee(subtotal, deliverySettings);
   const estimatedTotal = subtotal + deliveryFee;
+  const { advanceAmount, remainingAmount } = calculateAdvancePayment(estimatedTotal);
 
   if (items.length === 0) {
     return (
@@ -315,6 +316,17 @@ export default function CheckoutPage() {
                 <p className="text-xs font-medium text-danger">{errors.payment_method.message}</p>
               )}
 
+              <div className="rounded-control border border-amber-700/25 bg-warning-soft p-4 text-xs leading-relaxed text-ink">
+                <p className="font-semibold">30% Advance Payment Required</p>
+                <p className="mt-1 text-ink/80">
+                  An advance payment of <strong>{formatCurrency(advanceAmount)}</strong> (30% of the
+                  total) is required to start order processing. Our team will contact you via
+                  WhatsApp or phone after you place the order to arrange this payment. The remaining{' '}
+                  <strong>{formatCurrency(remainingAmount)}</strong> (70%) is payable after
+                  processing / on delivery.
+                </p>
+              </div>
+
               <label className="flex cursor-pointer items-start gap-3 border-t border-border pt-4">
                 <input
                   type="checkbox"
@@ -376,6 +388,20 @@ export default function CheckoutPage() {
                   <dd>{formatCurrency(estimatedTotal)}</dd>
                 </div>
               </dl>
+
+              <div className="space-y-3 rounded-control border border-amber-700/25 bg-warning-soft p-4 text-sm text-ink">
+                <Input
+                  label="Advance Payment Required (30%)"
+                  readOnly
+                  value={formatCurrency(advanceAmount)}
+                  hint="Auto-calculated. Required to start order processing."
+                  className="bg-white/80 font-heading font-extrabold text-ink"
+                />
+                <div className="flex items-center justify-between text-xs text-ink/80">
+                  <span>Remaining Payment (70%)</span>
+                  <span className="font-semibold text-ink">{formatCurrency(remainingAmount)}</span>
+                </div>
+              </div>
 
               {submitError && (
                 <div

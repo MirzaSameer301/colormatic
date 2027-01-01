@@ -34,7 +34,7 @@ export function StoreHeader({ cartCount = 0 }) {
   };
 
   return (
-    <header className="sticky top-4 z-40 px-4">
+    <header className="sticky top-0 z-40 px-4 pt-4">
       <GlassPanel
         variant="light"
         className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-3 rounded-full px-3 sm:px-4"

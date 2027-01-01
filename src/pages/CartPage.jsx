@@ -6,7 +6,7 @@ import { EmptyState, SeoHead } from '@/components/common';
 import { Button, Card, Modal } from '@/components/ui';
 import { ArtworkUploader } from '@/features/products/ArtworkUploader';
 import { CustomizationEngine } from '@/features/products/CustomizationEngine';
-import { calculateDeliveryFee } from '@/lib/pricingEngine';
+import { calculateAdvancePayment, calculateDeliveryFee } from '@/lib/pricingEngine';
 import { getProductPath, ROUTE_PATHS } from '@/routes/routePaths';
 import { useStoreSettings } from '@/hooks/useStoreSettings';
 import { resolveCatalogImageUrl } from '@/services/storageService';
@@ -47,6 +47,7 @@ export default function CartPage() {
 
   const deliveryFee = calculateDeliveryFee(subtotal, deliverySettings);
   const estimatedTotal = subtotal + deliveryFee;
+  const { advanceAmount, remainingAmount } = calculateAdvancePayment(estimatedTotal);
   const freeThreshold = Number(deliverySettings?.free_delivery_threshold_pkr ?? 0);
   const remainingForFreeDelivery = Math.max(0, freeThreshold - subtotal);
 
@@ -240,6 +241,21 @@ export default function CartPage() {
                     <dd>{formatCurrency(estimatedTotal)}</dd>
                   </div>
                 </dl>
+
+                <div className="rounded-control border border-amber-700/25 bg-warning-soft p-3.5 text-xs text-ink">
+                  <div className="flex items-center justify-between gap-2 font-semibold">
+                    <span>Advance Payment (30%)</span>
+                    <span className="font-heading text-sm font-extrabold">{formatCurrency(advanceAmount)}</span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-ink/80">
+                    <span>Remaining Balance (70%)</span>
+                    <span className="font-medium text-ink">{formatCurrency(remainingAmount)}</span>
+                  </div>
+                  <p className="mt-2 leading-relaxed text-ink/80">
+                    This 30% advance amount is required to start order processing and will be
+                    arranged with our team directly after you place your order.
+                  </p>
+                </div>
 
                 <p className="text-[11px] text-muted">
                   Final amounts are revalidated against live Supabase catalog pricing when you

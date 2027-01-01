@@ -6,6 +6,7 @@ import { Button, Card } from '@/components/ui';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { getConfirmedOrder } from '@/services/orderService';
 import { useStoreSettings } from '@/hooks/useStoreSettings';
+import { getOrderPaymentBreakdown } from '@/lib/pricingEngine';
 import { formatCurrency } from '@/utils/formatCurrency';
 
 export default function OrderSuccessPage() {
@@ -66,8 +67,9 @@ export default function OrderSuccessPage() {
   const storeName = storeInfo.name || 'ColorMatic';
   const isBankTransfer = order.paymentMethod === 'bank_transfer';
   const bankDetails = order.bankDetails;
+  const breakdown = getOrderPaymentBreakdown(order);
   const whatsappUrl = buildWhatsAppLink(
-    `Assalam-o-Alaikum ${storeName}! I just placed order *${order.orderNumber}* (${formatCurrency(order.totalAmount)}).`
+    `Assalam-o-Alaikum ${storeName}! I just placed order *${order.orderNumber}* (Total: ${formatCurrency(breakdown.total)}, 30% Advance: ${formatCurrency(breakdown.advanceAmount)}, Remaining: ${formatCurrency(breakdown.remainingAmount)}).`
   );
 
   return (
@@ -100,21 +102,39 @@ export default function OrderSuccessPage() {
           <dl className="divide-y divide-white/40 rounded-control border border-white/50 bg-white/45 px-4 text-sm">
             <div className="flex justify-between py-3">
               <dt className="text-muted">Verified Subtotal</dt>
-              <dd className="font-medium text-ink">{formatCurrency(order.subtotal)}</dd>
+              <dd className="font-medium text-ink">{formatCurrency(breakdown.subtotal)}</dd>
             </div>
             <div className="flex justify-between py-3">
               <dt className="text-muted">Delivery</dt>
               <dd className="font-medium text-ink">
-                {Number(order.deliveryCharge) === 0
-                  ? 'Free'
-                  : formatCurrency(order.deliveryCharge)}
+                {breakdown.delivery === 0 ? 'Free' : formatCurrency(breakdown.delivery)}
               </dd>
             </div>
             <div className="flex justify-between py-3 font-heading text-base font-extrabold text-ink">
               <dt>Total Amount</dt>
-              <dd>{formatCurrency(order.totalAmount)}</dd>
+              <dd>{formatCurrency(breakdown.total)}</dd>
+            </div>
+            <div className="flex justify-between py-3">
+              <dt className="font-semibold text-ink">Advance Payment Required (30%)</dt>
+              <dd className="font-heading font-extrabold text-ink">
+                {formatCurrency(breakdown.advanceAmount)}
+              </dd>
+            </div>
+            <div className="flex justify-between py-3">
+              <dt className="text-muted">Remaining Payment (70%)</dt>
+              <dd className="font-medium text-ink">{formatCurrency(breakdown.remainingAmount)}</dd>
             </div>
           </dl>
+
+          <div className="rounded-control border border-amber-700/25 bg-warning-soft p-4 text-sm text-ink">
+            <p className="font-semibold">Next Step: 30% Advance Payment</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink/80">
+              An advance payment of <strong>{formatCurrency(breakdown.advanceAmount)}</strong> is
+              required to start processing your order. Our team will contact you shortly via
+              WhatsApp or phone to coordinate payment. Once received, your order moves straight into
+              processing.
+            </p>
+          </div>
 
           {isBankTransfer && (
             <div className="rounded-control border border-warning/30 bg-warning-soft p-4 text-sm text-ink">

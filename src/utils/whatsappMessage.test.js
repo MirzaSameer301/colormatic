@@ -55,10 +55,12 @@ describe('WhatsApp message templates', () => {
     expect(message).toContain('PKR 2,850');
   });
 
-  it('generates COD payment instructions', () => {
+  it('generates COD payment instructions with 30% advance and 70% remaining', () => {
     const message = generateWhatsAppMessage({ template: 'payment_instructions', order: baseOrder, items, settings });
     expect(message).toContain('Cash on Delivery');
     expect(message).toContain('PKR 2,850');
+    expect(message).toContain('PKR 855');
+    expect(message).toContain('PKR 1,995');
   });
 
   it('uses configured bank details for transfer instructions', () => {

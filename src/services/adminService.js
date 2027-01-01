@@ -304,6 +304,17 @@ export async function cancelAwaitingOrder(orderId, reason) {
   return data;
 }
 
+export async function markOrderAdvanceReceived(orderId, received, startProcessing = true) {
+  const db = requireSupabase();
+  const { data, error } = await db.rpc('mark_order_advance_received_for_admin', {
+    p_order_id: orderId,
+    p_received: Boolean(received),
+    p_start_processing: Boolean(startProcessing),
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function markOrderMessageMessaged(orderId, templateType, messageSnapshot) {
   const db = requireSupabase();
   const { data, error } = await db.rpc('mark_order_message_messaged', {

@@ -4,6 +4,7 @@ import { Search } from 'lucide-react';
 import { toast } from 'sonner';
 import { EmptyState, LoadingState, SeoHead } from '@/components/common';
 import { Badge, Button, Card, Input, Select } from '@/components/ui';
+import { getOrderPaymentBreakdown } from '@/lib/pricingEngine';
 import { getAdminOrders } from '@/services/adminService';
 import { formatCurrency } from '@/utils/formatCurrency';
 
@@ -103,7 +104,51 @@ export default function AdminOrdersPage() {
             </button>
           </div>
         </div>
-        {loading ? <LoadingState label="Loading orders…" /> : items.length === 0 ? <EmptyState title="No orders found" description="Adjust filters or wait for a new order." /> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-white/50 bg-white/35 text-xs uppercase text-ink/75"><tr><th className="px-5 py-3">Reference</th><th className="px-5 py-3">Customer</th><th className="px-5 py-3">Status</th><th className="px-5 py-3">Payment</th><th className="px-5 py-3">Total</th><th className="px-5 py-3">Date</th></tr></thead><tbody className="divide-y divide-white/35">{items.map((order) => <tr key={order.id} className={order.order_status === 'order_placed' ? 'bg-danger-soft/60 hover:bg-danger-soft/80' : 'hover:bg-white/25'}><td className="px-5 py-4"><Link to={`/admin/orders/${order.id}`} className="font-semibold text-accent-hover hover:underline">{order.order_number}</Link></td><td className="px-5 py-4"><p className="font-medium text-ink">{order.customer_name}</p><p className="text-xs text-muted">{order.phone}</p></td><td className="px-5 py-4"><Badge>{order.order_status.replaceAll('_',' ')}</Badge></td><td className="px-5 py-4"><Badge variant={order.payment_status === 'confirmed' ? 'success' : 'accent'}>{order.payment_status.replaceAll('_',' ')}</Badge></td><td className="px-5 py-4 font-semibold text-ink">{formatCurrency(order.total_amount)}</td><td className="px-5 py-4 text-xs text-muted">{new Date(order.created_at).toLocaleString()}</td></tr>)}</tbody></table></div>}
+        {loading ? <LoadingState label="Loading orders…" /> : items.length === 0 ? <EmptyState title="No orders found" description="Adjust filters or wait for a new order." /> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-white/50 bg-white/35 text-xs uppercase text-ink/75">
+                <tr>
+                  <th className="px-5 py-3">Reference</th>
+                  <th className="px-5 py-3">Customer</th>
+                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Payment</th>
+                  <th className="px-5 py-3">Advance (30%)</th>
+                  <th className="px-5 py-3">Remaining</th>
+                  <th className="px-5 py-3">Total</th>
+                  <th className="px-5 py-3">Date</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/35">
+                {items.map((order) => {
+                  const breakdown = getOrderPaymentBreakdown(order);
+                  return (
+                    <tr key={order.id} className={order.order_status === 'order_placed' ? 'bg-danger-soft/60 hover:bg-danger-soft/80' : 'hover:bg-white/25'}>
+                      <td className="px-5 py-4">
+                        <Link to={`/admin/orders/${order.id}`} className="font-semibold text-accent-hover hover:underline">{order.order_number}</Link>
+                      </td>
+                      <td className="px-5 py-4">
+                        <p className="font-medium text-ink">{order.customer_name}</p>
+                        <p className="text-xs text-muted">{order.phone}</p>
+                      </td>
+                      <td className="px-5 py-4"><Badge>{order.order_status.replaceAll('_',' ')}</Badge></td>
+                      <td className="px-5 py-4"><Badge variant={order.payment_status === 'confirmed' ? 'success' : 'accent'}>{order.payment_status.replaceAll('_',' ')}</Badge></td>
+                      <td className="px-5 py-4 whitespace-nowrap">
+                        <p className="font-medium text-ink">{formatCurrency(breakdown.advanceAmount)}</p>
+                        <Badge variant={breakdown.advanceReceived ? 'success' : 'warning'} className="mt-1">
+                          {breakdown.advanceReceived ? 'Received' : 'Pending'}
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-4 whitespace-nowrap font-medium text-ink">{formatCurrency(breakdown.remainingAmount)}</td>
+                      <td className="px-5 py-4 whitespace-nowrap font-semibold text-ink">{formatCurrency(breakdown.total)}</td>
+                      <td className="px-5 py-4 whitespace-nowrap text-xs text-muted">{new Date(order.created_at).toLocaleString()}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
         {totalCount > pageSize && <div className="flex justify-end gap-2 border-t border-white/45 p-4"><Button variant="outline" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button variant="outline" disabled={page * pageSize >= totalCount} onClick={() => setPage(page + 1)}>Next</Button></div>}
       </Card>
     </>

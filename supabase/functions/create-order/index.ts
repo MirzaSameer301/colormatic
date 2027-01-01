@@ -15,6 +15,41 @@ function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+const ADVANCE_PAYMENT_RATE = 0.3;
+
+function calculateAdvanceSplit(totalAmount: number) {
+  const safeTotal = roundMoney(Math.max(0, totalAmount));
+  const advanceAmount = roundMoney(safeTotal * ADVANCE_PAYMENT_RATE);
+  const remainingAmount = roundMoney(Math.max(0, safeTotal - advanceAmount));
+  return { advanceAmount, remainingAmount };
+}
+
+function buildOrderResponse(order: Record<string, unknown>) {
+  const totalAmount = Number(order.total_amount ?? 0);
+  const fallbackSplit = calculateAdvanceSplit(totalAmount);
+  const hasStoredSplit =
+    order.advance_payment_amount !== undefined &&
+    order.advance_payment_amount !== null &&
+    order.remaining_payment_amount !== undefined &&
+    order.remaining_payment_amount !== null;
+
+  return {
+    orderId: order.id,
+    orderNumber: order.order_number,
+    subtotal: order.subtotal,
+    deliveryCharge: order.delivery_charge,
+    totalAmount,
+    advancePaymentAmount: hasStoredSplit
+      ? Number(order.advance_payment_amount)
+      : fallbackSplit.advanceAmount,
+    remainingPaymentAmount: hasStoredSplit
+      ? Number(order.remaining_payment_amount)
+      : fallbackSplit.remainingAmount,
+    advancePaymentReceived: Boolean(order.advance_payment_received),
+    paymentMethod: order.payment_method,
+  };
+}
+
 function getTierPrice(baseUnitPrice: number, tierPricing: unknown, qty: number): number {
   if (!Array.isArray(tierPricing) || tierPricing.length === 0) return baseUnitPrice;
   const matched = tierPricing
@@ -76,7 +111,7 @@ Deno.serve(async (req) => {
       const admin = createClient(supabaseUrl, serviceRoleKey);
       const { data: confirmedOrder } = await admin
         .from('orders')
-        .select('id, order_number, subtotal, delivery_charge, total_amount, payment_method')
+        .select('id, order_number, subtotal, delivery_charge, total_amount, advance_payment_amount, remaining_payment_amount, advance_payment_received, payment_method')
         .eq('payment_reference', `sub:${submissionKey}`)
         .maybeSingle();
 
@@ -88,14 +123,7 @@ Deno.serve(async (req) => {
       }
 
       return new Response(
-        JSON.stringify({
-          orderId: confirmedOrder.id,
-          orderNumber: confirmedOrder.order_number,
-          subtotal: confirmedOrder.subtotal,
-          deliveryCharge: confirmedOrder.delivery_charge,
-          totalAmount: confirmedOrder.total_amount,
-          paymentMethod: confirmedOrder.payment_method,
-        }),
+        JSON.stringify(buildOrderResponse(confirmedOrder)),
         { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -134,7 +162,7 @@ Deno.serve(async (req) => {
       const twoMinAgo = new Date(Date.now() - 2 * 60 * 1000).toISOString();
       const { data: recentDup } = await admin
         .from('orders')
-        .select('id, order_number, total_amount, subtotal, delivery_charge, payment_method')
+        .select('id, order_number, total_amount, subtotal, delivery_charge, advance_payment_amount, remaining_payment_amount, advance_payment_received, payment_method')
         .eq('phone', phone)
         .eq('payment_reference', `sub:${submissionKey}`)
         .gte('created_at', twoMinAgo)
@@ -143,12 +171,7 @@ Deno.serve(async (req) => {
       if (recentDup) {
         return new Response(
           JSON.stringify({
-            orderId: recentDup.id,
-            orderNumber: recentDup.order_number,
-            subtotal: recentDup.subtotal,
-            deliveryCharge: recentDup.delivery_charge,
-            totalAmount: recentDup.total_amount,
-            paymentMethod: recentDup.payment_method,
+            ...buildOrderResponse(recentDup),
             duplicatePrevented: true,
           }),
           { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -352,6 +375,7 @@ Deno.serve(async (req) => {
     const freeThreshold = Number(deliveryConfig?.free_delivery_threshold_pkr ?? 10000);
     const deliveryCharge = freeThreshold > 0 && subtotal >= freeThreshold ? 0 : roundMoney(flatFee);
     const totalAmount = roundMoney(subtotal + deliveryCharge);
+    const { advanceAmount, remainingAmount } = calculateAdvanceSplit(totalAmount);
 
     const { data: order, error: orderError } = await admin
       .from('orders')
@@ -370,29 +394,27 @@ Deno.serve(async (req) => {
         delivery_charge: deliveryCharge,
         discount_amount: 0,
         total_amount: totalAmount,
+        advance_payment_amount: advanceAmount,
+        remaining_payment_amount: remainingAmount,
+        advance_payment_received: false,
         terms_accepted_at: new Date().toISOString(),
         payment_reference: submissionKey ? `sub:${submissionKey}` : null,
         artwork_paths: orderArtworkPaths,
       })
-      .select('id, order_number, subtotal, delivery_charge, total_amount, payment_method')
+      .select('id, order_number, subtotal, delivery_charge, total_amount, advance_payment_amount, remaining_payment_amount, advance_payment_received, payment_method')
       .single();
 
     if (orderError || !order) {
       if (orderError?.code === '23505') {
         const { data: existing } = await admin
           .from('orders')
-          .select('id, order_number, subtotal, delivery_charge, total_amount, payment_method')
+          .select('id, order_number, subtotal, delivery_charge, total_amount, advance_payment_amount, remaining_payment_amount, advance_payment_received, payment_method')
           .eq('payment_reference', `sub:${submissionKey}`)
           .maybeSingle();
         if (existing) {
           return new Response(
             JSON.stringify({
-              orderId: existing.id,
-              orderNumber: existing.order_number,
-              subtotal: existing.subtotal,
-              deliveryCharge: existing.delivery_charge,
-              totalAmount: existing.total_amount,
-              paymentMethod: existing.payment_method,
+              ...buildOrderResponse(existing),
               duplicatePrevented: true,
             }),
             { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -413,12 +435,7 @@ Deno.serve(async (req) => {
 
     return new Response(
       JSON.stringify({
-        orderId: order.id,
-        orderNumber: order.order_number,
-        subtotal: order.subtotal,
-        deliveryCharge: order.delivery_charge,
-        totalAmount: order.total_amount,
-        paymentMethod: order.payment_method,
+        ...buildOrderResponse(order),
         bankDetails: paymentMethod === 'bank_transfer' ? paymentConfig?.bank_transfer || null : null,
       }),
       { status: 201, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

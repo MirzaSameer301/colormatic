@@ -189,3 +189,70 @@ export function calculateDeliveryFee(subtotal, deliverySettings) {
   }
   return roundMoney(Math.max(0, flatFee));
 }
+
+export const ADVANCE_PAYMENT_RATE = 0.3;
+
+export function calculateAdvancePayment(totalAmount, rate = ADVANCE_PAYMENT_RATE) {
+  const safeTotal = roundMoney(Math.max(0, Number(totalAmount) || 0));
+  const numericRate = Number(rate);
+  const safeRate =
+    Number.isFinite(numericRate) && numericRate >= 0 && numericRate <= 1
+      ? numericRate
+      : ADVANCE_PAYMENT_RATE;
+  const advanceAmount = roundMoney(safeTotal * safeRate);
+  const remainingAmount = roundMoney(Math.max(0, safeTotal - advanceAmount));
+
+  return {
+    advanceRate: safeRate,
+    advanceAmount,
+    remainingAmount,
+  };
+}
+
+export function getOrderPaymentBreakdown(order) {
+  const subtotal = roundMoney(Math.max(0, Number(order?.subtotal) || 0));
+  const delivery = roundMoney(
+    Math.max(0, Number(order?.delivery_charge ?? order?.deliveryCharge) || 0)
+  );
+  const discount = roundMoney(
+    Math.max(0, Number(order?.discount_amount ?? order?.discountAmount) || 0)
+  );
+  const rawTotal = order?.total_amount ?? order?.totalAmount;
+  const total =
+    rawTotal !== undefined && rawTotal !== null
+      ? roundMoney(Math.max(0, Number(rawTotal) || 0))
+      : roundMoney(Math.max(0, subtotal + delivery - discount));
+
+  const fallback = calculateAdvancePayment(total);
+  const rawAdvance = order?.advance_payment_amount ?? order?.advancePaymentAmount;
+  const rawRemaining = order?.remaining_payment_amount ?? order?.remainingPaymentAmount;
+  const hasStoredSplit =
+    rawAdvance !== undefined &&
+    rawAdvance !== null &&
+    rawRemaining !== undefined &&
+    rawRemaining !== null &&
+    (Number(rawAdvance) > 0 || Number(rawRemaining) > 0 || total === 0);
+
+  const advanceAmount = hasStoredSplit ? roundMoney(Math.max(0, Number(rawAdvance) || 0)) : fallback.advanceAmount;
+  const remainingAmount = hasStoredSplit
+    ? roundMoney(Math.max(0, Number(rawRemaining) || 0))
+    : fallback.remainingAmount;
+
+  const advanceReceived = Boolean(
+    order?.advance_payment_received ??
+      order?.advancePaymentReceived ??
+      order?.payment_status === 'confirmed'
+  );
+
+  return {
+    subtotal,
+    delivery,
+    discount,
+    total,
+    advanceAmount,
+    remainingAmount,
+    advanceReceived,
+    advanceReceivedAt: order?.advance_payment_received_at ?? order?.advancePaymentReceivedAt ?? null,
+  };
+}
+

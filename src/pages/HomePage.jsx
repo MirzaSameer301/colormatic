@@ -105,8 +105,8 @@ export default function HomePage() {
   return (
     <>
       <SeoHead canonicalPath={ROUTE_PATHS.HOME} jsonLd={orgJsonLd} />
-      <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8">
-        <div className="grid min-h-[min(760px,calc(100svh-7rem))] items-center gap-8 lg:grid-cols-12 lg:gap-10">
+      <section className="mx-auto max-w-[1280px] px-4 pb-14 pt-10 sm:px-6 sm:pb-16 sm:pt-14 lg:px-8 lg:pb-20 lg:pt-16">
+        <div className="grid min-h-[min(680px,calc(100svh-10rem))] items-center gap-8 lg:grid-cols-12 lg:gap-10">
           <m.div
             initial="hidden"
             animate="visible"

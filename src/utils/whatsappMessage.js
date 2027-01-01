@@ -3,6 +3,8 @@ export const COMMON_ORDER_PLACEHOLDERS = [
   'order_number',
   'status',
   'total',
+  'advance_payment',
+  'remaining_payment',
   'items',
   'address',
   'city',
@@ -47,10 +49,14 @@ export const DEFAULT_MESSAGE_TEMPLATES = {
     '',
     'Payment information for order {order_number}:',
     '{bank_details}',
-    'Amount due: {total}',
+    'Order total: {total}',
+    '30% advance required to start processing: {advance_payment}',
+    'Remaining balance (70%): {remaining_payment}',
     '',
     'Order items:',
     '{items}',
+    '',
+    'Please share confirmation once the 30% advance payment is sent so we can start processing your order.',
     '',
     'Thank you,',
     '{store_name} | {store_phone}',
@@ -288,11 +294,25 @@ export function generateWhatsAppMessage({
   const safeTemplateKey = DEFAULT_MESSAGE_TEMPLATES[template] ? template : 'order_confirmed';
   const templateText = resolveTemplateText(safeTemplateKey, settings);
   const safeReason = sanitizeWhatsAppText(reason);
+  const totalNumeric = Number(order?.total_amount) || 0;
+  const hasStoredAdvance =
+    order?.advance_payment_amount !== undefined &&
+    order?.advance_payment_amount !== null &&
+    order?.remaining_payment_amount !== undefined &&
+    order?.remaining_payment_amount !== null;
+  const advanceNumeric = hasStoredAdvance
+    ? Number(order.advance_payment_amount) || 0
+    : Math.round((totalNumeric * 0.3 + Number.EPSILON) * 100) / 100;
+  const remainingNumeric = hasStoredAdvance
+    ? Number(order.remaining_payment_amount) || 0
+    : Math.max(0, Math.round((totalNumeric - advanceNumeric + Number.EPSILON) * 100) / 100);
   const values = {
     customer_name: sanitizeWhatsAppText(order?.customer_name || 'Customer'),
     order_number: sanitizeWhatsAppText(order?.order_number || ''),
     status: sanitizeWhatsAppText(String(order?.order_status || 'updated').replaceAll('_', ' ')),
-    total: formatPkr(order?.total_amount),
+    total: formatPkr(totalNumeric),
+    advance_payment: formatPkr(advanceNumeric),
+    remaining_payment: formatPkr(remainingNumeric),
     items: formatItems(items),
     address: sanitizeWhatsAppText(order?.delivery_address || ''),
     city: sanitizeWhatsAppText(order?.city || ''),

@@ -1,10 +1,12 @@
+const CANONICAL_SITE_URL = 'https://colormatic.vercel.app';
+
 export function resolveSiteUrl() {
   const configured = String(import.meta.env.VITE_SITE_URL || '').trim();
   if (configured) return configured.replace(/\/+$/, '');
   if (typeof window !== 'undefined' && window.location?.origin) {
     return window.location.origin.replace(/\/+$/, '');
   }
-  return '';
+  return CANONICAL_SITE_URL;
 }
 
 export function resolveAbsoluteUrl(path = '') {

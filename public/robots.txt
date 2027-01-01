@@ -6,4 +6,5 @@ Disallow: /cart
 Disallow: /checkout
 Disallow: /order-success
 
-Sitemap: https://colormatic.pk/sitemap.xml
+# Set VITE_SITE_URL in your Vercel/Netlify environment variables and redeploy
+# to automatically generate sitemap.xml and append the Sitemap URL here.

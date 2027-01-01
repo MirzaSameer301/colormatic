@@ -4,11 +4,26 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') || '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+function getCorsHeaders(req: Request) {
+  const configured = (Deno.env.get('ALLOWED_ORIGIN') || '').trim();
+  const origin = req.headers.get('origin') || '';
+  let allowOrigin = '*';
+  if (configured) {
+    const allowed = configured
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    allowOrigin = origin && allowed.includes(origin) ? origin : allowed[0] || '*';
+  }
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
+const MAX_SNAPSHOT_BYTES = 8192;
 
 const MAX_PER_PHONE_15M = 5;
 const MAX_PER_IP_15M = 10;
@@ -45,6 +60,8 @@ async function artworkObjectExists(admin: any, path: string): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -79,11 +96,20 @@ Deno.serve(async (req) => {
     if (customerName.length < 2 || customerName.length > 150) {
       throw new Error('Customer name must be between 2 and 150 characters.');
     }
+    if (companyName && companyName.length > 150) {
+      throw new Error('Company name must be 150 characters or fewer.');
+    }
     if (phone.length < 7 || phone.length > 30) {
       throw new Error('Valid phone number is required.');
     }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (whatsapp.length > 30) {
+      throw new Error('Valid WhatsApp number is required.');
+    }
+    if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
       throw new Error('Please enter a valid email address.');
+    }
+    if (city && city.length > 100) {
+      throw new Error('City must be 100 characters or fewer.');
     }
     if (notes && notes.length > 2000) {
       throw new Error('Notes must be 2000 characters or fewer.');
@@ -148,6 +174,16 @@ Deno.serve(async (req) => {
         }
       }
 
+      const customizationSnapshot =
+        item?.customization_snapshot &&
+        typeof item.customization_snapshot === 'object' &&
+        !Array.isArray(item.customization_snapshot)
+          ? item.customization_snapshot
+          : {};
+      if (JSON.stringify(customizationSnapshot).length > MAX_SNAPSHOT_BYTES) {
+        throw new Error('Customization details are too large.');
+      }
+
       itemRows.push({
         product_id: isUuid(item?.product_id) ? item.product_id.trim() : null,
         product_name_snapshot: String(item?.product_name_snapshot || 'Custom Print Request').slice(0, 180),
@@ -158,10 +194,7 @@ Deno.serve(async (req) => {
           ? String(item.printing_requirements).trim().slice(0, 1000)
           : null,
         quantity: qty,
-        customization_snapshot:
-          item?.customization_snapshot && typeof item.customization_snapshot === 'object'
-            ? item.customization_snapshot
-            : {},
+        customization_snapshot: customizationSnapshot,
         artwork_path: artworkPath,
       });
     }
@@ -185,14 +218,16 @@ Deno.serve(async (req) => {
       .single();
 
     if (quoteErr || !quote) {
-      throw new Error(quoteErr?.message || 'Failed to create quotation.');
+      console.error('Quotation insert error:', quoteErr);
+      throw new Error('Failed to create quotation. Please try again.');
     }
 
     const rowsWithParent = itemRows.map((row) => ({ ...row, quotation_id: quote.id }));
     const { error: itemsErr } = await admin.from('quotation_items').insert(rowsWithParent);
     if (itemsErr) {
+      console.error('Quotation items insert error:', itemsErr);
       await admin.from('quotations').delete().eq('id', quote.id);
-      throw new Error(itemsErr.message || 'Failed to save quotation items.');
+      throw new Error('Failed to save quotation items. Please try again.');
     }
 
     return new Response(

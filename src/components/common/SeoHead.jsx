@@ -1,5 +1,5 @@
 import { Helmet } from 'react-helmet-async';
-import { SITE_CONFIG } from '@/config/site';
+import { resolveAbsoluteUrl, SITE_CONFIG } from '@/config/site';
 import { useStoreSettings } from '@/hooks/useStoreSettings';
 
 export function SeoHead({
@@ -17,8 +17,9 @@ export function SeoHead({
   const fullTitle = title
     ? `${title} | ${siteName}`
     : `${siteName}${storeInfo.tagline ? ` — ${storeInfo.tagline}` : ''}`;
-  const canonicalUrl = canonicalPath ? `${SITE_CONFIG.siteUrl}${canonicalPath}` : undefined;
-  const resolvedOgImage = ogImage || ogImageUrl;
+  const origin = SITE_CONFIG.siteUrl;
+  const canonicalUrl = origin && canonicalPath ? `${origin}${canonicalPath}` : undefined;
+  const resolvedOgImage = resolveAbsoluteUrl(ogImage || ogImageUrl || '/images/og-default.jpg');
 
   return (
     <Helmet>
@@ -28,16 +29,18 @@ export function SeoHead({
       {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
       <meta property="og:site_name" content={siteName} />
+      <meta property="og:locale" content="en_PK" />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={resolvedDescription} />
       <meta property="og:type" content="website" />
       {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
-      <meta property="og:image" content={resolvedOgImage} />
+      {resolvedOgImage && <meta property="og:image" content={resolvedOgImage} />}
 
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={resolvedDescription} />
-      <meta name="twitter:image" content={resolvedOgImage} />
+      {resolvedOgImage && <meta name="twitter:image" content={resolvedOgImage} />}
+      {resolvedOgImage && <meta name="twitter:image:alt" content={fullTitle} />}
 
       {jsonLd && (
         <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>

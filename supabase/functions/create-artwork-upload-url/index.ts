@@ -21,11 +21,24 @@ const ALLOWED_MIME_TYPES = new Set([
   'application/octet-stream',
 ]);
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') || '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+function getCorsHeaders(req: Request) {
+  const configured = (Deno.env.get('ALLOWED_ORIGIN') || '').trim();
+  const origin = req.headers.get('origin') || '';
+  let allowOrigin = '*';
+  if (configured) {
+    const allowed = configured
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    allowOrigin = origin && allowed.includes(origin) ? origin : allowed[0] || '*';
+  }
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
 
 function sanitizeExtension(fileName: string): string | null {
   const lower = fileName.trim().toLowerCase();
@@ -34,6 +47,8 @@ function sanitizeExtension(fileName: string): string | null {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -54,6 +69,13 @@ Deno.serve(async (req) => {
       .trim()
       .toLowerCase() || 'application/octet-stream';
     const scope = body?.scope === 'quotation' ? 'quotations' : 'orders';
+
+    if (!fileName || fileName.length > 255) {
+      return new Response(
+        JSON.stringify({ error: 'Please provide a valid file name.' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     if (!ALLOWED_MIME_TYPES.has(contentType)) {
       return new Response(
@@ -87,8 +109,9 @@ Deno.serve(async (req) => {
       .createSignedUploadUrl(objectPath);
 
     if (error || !data?.token) {
+      console.error('Signed upload URL error:', error);
       return new Response(
-        JSON.stringify({ error: error?.message || 'Unable to generate upload URL.' }),
+        JSON.stringify({ error: 'Unable to prepare artwork upload. Please try again.' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -98,8 +121,9 @@ Deno.serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err) {
+    console.error('Artwork upload request error:', err);
     return new Response(
-      JSON.stringify({ error: err instanceof Error ? err.message : 'Unexpected error' }),
+      JSON.stringify({ error: 'Invalid upload request.' }),
       { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

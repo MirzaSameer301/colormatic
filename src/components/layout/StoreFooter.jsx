@@ -6,10 +6,11 @@ import { getCategoryPath, ROUTE_PATHS } from '@/routes/routePaths';
 import { GlassPanel } from '@/components/ui';
 
 const QUICK_CATEGORIES = [
-  { label: 'Business Stationery', slug: 'business-stationery' },
+  { label: 'Apparel & Fashion', slug: 'apparel-fashion' },
+  { label: 'Mugs & Drinkware', slug: 'mugs-drinkware' },
+  { label: 'Business & Stationery', slug: 'business-stationery' },
   { label: 'Packaging & Labels', slug: 'packaging-labels' },
-  { label: 'Apparel & Gifts', slug: 'apparel-gifts' },
-  { label: 'Signage & Large Format', slug: 'signage-large-format' },
+  { label: 'Signs & Displays', slug: 'signs-displays' },
 ];
 
 export function StoreFooter() {
@@ -104,9 +105,22 @@ export function StoreFooter() {
             </ul>
           </div>
         </div>
-        <div className="relative mt-10 border-t border-white/15 pt-5 text-xs text-white/70 sm:flex sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
-          <p className="mt-2 sm:mt-0">Cash on Delivery &amp; Bank Transfer across Pakistan</p>
+        <div className="relative mt-10 border-t border-white/15 pt-5 text-xs text-white/70">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p>© {new Date().getFullYear()} {storeName}. All rights reserved.</p>
+            <p>Cash on Delivery &amp; Bank Transfer across Pakistan</p>
+          </div>
+          <div className="mt-4 border-t border-white/10 pt-4 text-center">
+            <p className="text-[11px] text-white/70">Designed &amp; Developed by</p>
+            <a
+              href="https://sameermirza.netlify.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-0.5 inline-block text-xs font-semibold text-cream underline-offset-4 transition-colors hover:text-white hover:underline"
+            >
+              Sameer Ijaz
+            </a>
+          </div>
         </div>
       </GlassPanel>
     </footer>

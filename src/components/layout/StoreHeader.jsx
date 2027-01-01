@@ -122,7 +122,7 @@ export function StoreHeader({ cartCount = 0 }) {
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             aria-label="Open navigation menu"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-ink transition-colors hover:bg-surface-muted md:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-ink transition-colors hover:bg-surface-muted lg:hidden"
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -130,8 +130,8 @@ export function StoreHeader({ cartCount = 0 }) {
         </GlassPanel>
 
       {searchOpen && (
-        <div className="border-t border-border bg-surface">
-          <form onSubmit={handleSearchSubmit} className="container flex items-center gap-2 py-3">
+        <div className="mx-auto mt-2 max-w-[1280px] rounded-2xl border border-white/60 bg-surface/95 p-2 shadow-subtle backdrop-blur-md">
+          <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
             <label htmlFor="header-product-search" className="sr-only">
               Search printing products
             </label>
@@ -141,12 +141,12 @@ export function StoreHeader({ cartCount = 0 }) {
               autoFocus
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search business cards, mugs, boxes, banners…"
-              className="h-10 flex-1 rounded-control border border-border bg-canvas px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent-hover focus:outline-none"
+              placeholder="Search apparel, mugs, wedding cards, packaging…"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-canvas px-3.5 text-sm text-ink placeholder:text-muted focus:border-accent-hover focus:outline-none"
             />
             <button
               type="submit"
-              className="h-10 rounded-control bg-ink px-4 text-sm font-medium text-surface transition-colors hover:bg-ink/90"
+              className="h-11 shrink-0 rounded-xl bg-ink px-4 text-sm font-medium text-surface transition-colors hover:bg-plum"
             >
               Search
             </button>
@@ -209,6 +209,18 @@ export function StoreHeader({ cartCount = 0 }) {
             </NavLink>
           ))}
           <NavLink
+            to={ROUTE_PATHS.CONTACT}
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'rounded-control px-3 py-2.5 text-sm font-medium transition-colors',
+                isActive ? 'bg-accent-soft text-accent-hover' : 'text-white hover:bg-white/15'
+              )
+            }
+          >
+            Contact
+          </NavLink>
+          <NavLink
             to={ROUTE_PATHS.CART}
             onClick={() => setMobileMenuOpen(false)}
             className={({ isActive }) =>
@@ -220,6 +232,18 @@ export function StoreHeader({ cartCount = 0 }) {
           >
             Cart {cartCount > 0 ? `(${cartCount})` : ''}
           </NavLink>
+          {whatsappQuoteUrl && (
+            <a
+              href={whatsappQuoteUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-cream px-4 text-sm font-bold text-ink transition-colors hover:bg-white"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              WhatsApp quote
+            </a>
+          )}
         </nav>
       </Drawer>
     </header>

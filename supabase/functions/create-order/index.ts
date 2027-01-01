@@ -5,11 +5,29 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': Deno.env.get('ALLOWED_ORIGIN') || '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+function getCorsHeaders(req: Request) {
+  const configured = (Deno.env.get('ALLOWED_ORIGIN') || '').trim();
+  const origin = req.headers.get('origin') || '';
+  let allowOrigin = '*';
+  if (configured) {
+    const allowed = configured
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    allowOrigin = origin && allowed.includes(origin) ? origin : allowed[0] || '*';
+  }
+  return {
+    'Access-Control-Allow-Origin': allowOrigin,
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
+const MAX_ORDER_ITEMS = 50;
+const MAX_ORDER_ARTWORKS = 10;
+const SUBMISSION_KEY_REGEX = /^[a-zA-Z0-9_-]{8,128}$/;
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function roundMoney(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
@@ -73,6 +91,8 @@ async function artworkObjectExists(admin: any, path: string): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
   }
@@ -100,7 +120,7 @@ Deno.serve(async (req) => {
     const orderArtworkPaths = Array.isArray(body?.artwork_paths) ? body.artwork_paths : [];
 
     if (body?.action === 'get-confirmation') {
-      if (!submissionKey) {
+      if (!submissionKey || !SUBMISSION_KEY_REGEX.test(submissionKey)) {
         return new Response(JSON.stringify({ error: 'Order confirmation key is missing.' }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -128,17 +148,26 @@ Deno.serve(async (req) => {
       );
     }
 
-    if (!customerName || customerName.length < 2) {
-      throw new Error('Customer name is required.');
+    if (!customerName || customerName.length < 2 || customerName.length > 150) {
+      throw new Error('Customer name must be between 2 and 150 characters.');
     }
-    if (!phone || phone.length < 7) {
+    if (!phone || phone.length < 7 || phone.length > 30) {
       throw new Error('A valid phone number is required.');
     }
-    if (!city || city.length < 2) {
+    if (whatsapp.length > 30) {
+      throw new Error('A valid WhatsApp number is required.');
+    }
+    if (email && (email.length > 254 || !EMAIL_REGEX.test(email))) {
+      throw new Error('Please enter a valid email address.');
+    }
+    if (!city || city.length < 2 || city.length > 100) {
       throw new Error('Delivery city is required.');
     }
-    if (!deliveryAddress || deliveryAddress.length < 5) {
-      throw new Error('Delivery address is required.');
+    if (!deliveryAddress || deliveryAddress.length < 5 || deliveryAddress.length > 500) {
+      throw new Error('Delivery address must be between 5 and 500 characters.');
+    }
+    if (orderNotes && orderNotes.length > 2000) {
+      throw new Error('Order notes must be 2000 characters or fewer.');
     }
     if (!['cod', 'bank_transfer'].includes(paymentMethod)) {
       throw new Error('Invalid payment method selected.');
@@ -146,11 +175,14 @@ Deno.serve(async (req) => {
     if (!termsAccepted) {
       throw new Error('You must accept the terms and conditions.');
     }
-    if (!submissionKey) {
-      throw new Error('A unique submission key is required.');
+    if (!submissionKey || !SUBMISSION_KEY_REGEX.test(submissionKey)) {
+      throw new Error('A valid submission key is required.');
     }
-    if (items.length === 0) {
-      throw new Error('Your cart is empty.');
+    if (items.length === 0 || items.length > MAX_ORDER_ITEMS) {
+      throw new Error(`Your cart must contain between 1 and ${MAX_ORDER_ITEMS} items.`);
+    }
+    if (orderArtworkPaths.length > MAX_ORDER_ARTWORKS) {
+      throw new Error(`You can attach up to ${MAX_ORDER_ARTWORKS} order artwork files.`);
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
@@ -421,16 +453,18 @@ Deno.serve(async (req) => {
           );
         }
       }
-      throw new Error(orderError?.message || 'Failed to save order.');
+      console.error('Order insert error:', orderError);
+      throw new Error('Failed to save order. Please try again.');
     }
 
     const itemsPayload = orderItemsToInsert.map((item) => ({ ...item, order_id: order.id }));
     const { error: itemsError } = await admin.from('order_items').insert(itemsPayload);
 
     if (itemsError) {
+      console.error('Order items insert error:', itemsError);
       // Roll back parent order if line items fail
       await admin.from('orders').delete().eq('id', order.id);
-      throw new Error(itemsError.message || 'Failed to save order items.');
+      throw new Error('Failed to save order items. Please try again.');
     }
 
     return new Response(

@@ -100,12 +100,12 @@ export default function HomePage() {
   };
 
   const tabProducts = activeTab === 'best_sellers' ? collections.bestSellers : collections.newArrivals;
+  const siteOrigin = SITE_CONFIG.siteUrl;
   const orgJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: SITE_CONFIG.name,
-    url: SITE_CONFIG.siteUrl,
-    logo: `${SITE_CONFIG.siteUrl}/images/hero-print-studio.jpg`,
+    ...(siteOrigin ? { url: siteOrigin, logo: `${siteOrigin}/images/og-default.jpg` } : {}),
   };
 
   return (
@@ -126,6 +126,8 @@ export default function HomePage() {
               alt=""
               referrerPolicy="no-referrer"
               loading="eager"
+              decoding="async"
+              fetchPriority="high"
               className="h-full w-full object-cover object-right"
             />
           </div>
@@ -210,6 +212,8 @@ export default function HomePage() {
             alt="Custom printed pink hoodie, embroidered cap, personalized mug, scented candle, notebooks, and pastel gift boxes by ColorMatic"
             referrerPolicy="no-referrer"
             loading="eager"
+            decoding="async"
+            fetchPriority="high"
             className="h-full w-full object-cover object-center"
           />
         </m.div>

@@ -29,6 +29,8 @@ export function ProductCard({ product }) {
           src={imageUrl}
           alt={primaryImage?.alt_text || product.name}
           loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
           className="h-full w-full object-cover transition-transform duration-500 ease-smooth group-hover:scale-[1.04]"
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">

@@ -2,9 +2,9 @@ User-agent: *
 Allow: /
 
 Disallow: /admin/
+Disallow: /login/admin
 Disallow: /cart
 Disallow: /checkout
 Disallow: /order-success
 
-# Set VITE_SITE_URL in your Vercel/Netlify environment variables and redeploy
-# to automatically generate sitemap.xml and append the Sitemap URL here.
+Sitemap: https://colormatic.vercel.app/sitemap.xml

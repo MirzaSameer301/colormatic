@@ -116,6 +116,7 @@ export function AppRoutes() {
       </Route>
 
       {/* Admin Authentication */}
+      <Route path="/login/admin" element={<Navigate to={ROUTE_PATHS.ADMIN_LOGIN} replace />} />
       <Route element={<AuthLayout />}>
         <Route
           path={ROUTE_PATHS.ADMIN_LOGIN}

@@ -67,7 +67,7 @@ export default function AdminLoginPage() {
             <LockKeyhole className="h-5 w-5" aria-hidden="true" />
           </div>
           <h1 className="mt-4 font-heading text-2xl font-extrabold text-ink">Admin Sign In</h1>
-          <p className="mt-2 text-sm text-muted">Secure access to the PrintShop console</p>
+          <p className="mt-2 text-sm text-muted">Secure access to the ColorMatic console</p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">

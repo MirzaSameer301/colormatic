@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/((?!assets/|images/|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)", "destination": "/index.html" }
+    { "source": "/((?!assets/|images/|robots\\.txt|sitemap\\.xml|favicon\\.ico|google[a-z0-9]+\\.html).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -15,6 +15,10 @@
     },
     {
       "source": "/admin/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/login/admin",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {

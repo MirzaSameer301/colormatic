@@ -8,6 +8,9 @@
 /admin/*
   X-Robots-Tag: noindex, nofollow
 
+/login/admin
+  X-Robots-Tag: noindex, nofollow
+
 /cart
   X-Robots-Tag: noindex, nofollow
 

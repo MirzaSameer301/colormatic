@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui';
+import { StarRating } from '@/features/reviews/StarRating';
 import { getDisplayStartingPrice, getPrimaryImage } from '@/lib/pricingEngine';
 import { getProductPath } from '@/routes/routePaths';
 import { resolveCatalogImageUrl } from '@/services/storageService';
@@ -11,7 +12,7 @@ const AVAILABILITY_META = {
   out_of_stock: { label: 'Out of Stock', dotClass: 'bg-danger' },
 };
 
-export function ProductCard({ product }) {
+export function ProductCard({ product, ratingSummary = null }) {
   const primaryImage = getPrimaryImage(product);
   const imageUrl = resolveCatalogImageUrl(primaryImage?.storage_path);
   const isQuote = product.pricing_mode === 'quotation';
@@ -61,6 +62,17 @@ export function ProductCard({ product }) {
           <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted">
             {product.short_description}
           </p>
+        )}
+
+        {ratingSummary && ratingSummary.reviewCount > 0 && (
+          <div className="mt-2 flex items-center gap-1.5 text-[11px] text-muted tabular-nums">
+            <StarRating value={ratingSummary.averageRating} size="xs" />
+            <span className="font-semibold text-ink">
+              {ratingSummary.averageRating.toFixed(1)}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>({ratingSummary.reviewCount})</span>
+          </div>
         )}
 
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-border pt-3.5">

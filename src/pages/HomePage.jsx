@@ -22,6 +22,7 @@ import { ProductCard } from '@/features/products/ProductCard';
 import { ROUTE_PATHS } from '@/routes/routePaths';
 import { getActiveCategories } from '@/services/categoryService';
 import { getHomeCollections } from '@/services/productService';
+import { getBulkProductRatingSummaries } from '@/services/reviewService';
 import { buildWhatsAppUrl } from '@/utils/whatsapp';
 
 const HERO_HIGHLIGHTS = [
@@ -74,6 +75,7 @@ export default function HomePage() {
   const [homeError, setHomeError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const [activeTab, setActiveTab] = useState('best_sellers');
+  const [ratingSummaries, setRatingSummaries] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -81,13 +83,25 @@ export default function HomePage() {
       const [catRes, colRes] = await Promise.all([getActiveCategories(), getHomeCollections()]);
       if (!active) return;
       setCategories(catRes.data || []);
-      setCollections({
+      const nextCols = {
         featured: colRes.featured || [],
         bestSellers: colRes.bestSellers || [],
         newArrivals: colRes.newArrivals || [],
-      });
+      };
+      setCollections(nextCols);
       setHomeError(catRes.error || colRes.error || '');
       setLoading(false);
+
+      const ids = [
+        ...nextCols.featured,
+        ...nextCols.bestSellers,
+        ...nextCols.newArrivals,
+      ].map((p) => p.id);
+      if (ids.length > 0) {
+        getBulkProductRatingSummaries(ids).then((map) => {
+          if (active) setRatingSummaries(map);
+        });
+      }
     }
     loadHome();
     return () => { active = false; };
@@ -238,7 +252,13 @@ export default function HomePage() {
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
             {loading
               ? [1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-80 w-full rounded-[24px]" />)
-              : collections.featured.map((product) => <ProductCard key={product.id} product={product} />)}
+              : collections.featured.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    ratingSummary={ratingSummaries[product.id] || null}
+                  />
+                ))}
           </div>
         </SectionShell>
 
@@ -260,7 +280,13 @@ export default function HomePage() {
           <div className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
             {loading
               ? [1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-80 w-full rounded-[24px]" />)
-              : tabProducts.map((product) => <ProductCard key={product.id} product={product} />)}
+              : tabProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    ratingSummary={ratingSummaries[product.id] || null}
+                  />
+                ))}
           </div>
         </SectionShell>
 

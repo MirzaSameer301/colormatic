@@ -24,6 +24,7 @@ export const ROUTE_PATHS = {
   ADMIN_ORDER_DETAIL: '/admin/orders/:id',
   ADMIN_QUOTATIONS: '/admin/quotations',
   ADMIN_QUOTATION_DETAIL: '/admin/quotations/:id',
+  ADMIN_REVIEWS: '/admin/reviews',
   ADMIN_SETTINGS: '/admin/settings',
 };
 

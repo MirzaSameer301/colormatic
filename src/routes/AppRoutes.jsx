@@ -28,6 +28,7 @@ const AdminOrdersPage = lazy(() => import('@/pages/admin/AdminOrdersPage'));
 const AdminOrderDetailPage = lazy(() => import('@/pages/admin/AdminOrderDetailPage'));
 const AdminQuotationsPage = lazy(() => import('@/pages/admin/AdminQuotationsPage'));
 const AdminQuotationDetailPage = lazy(() => import('@/pages/admin/AdminQuotationDetailPage'));
+const AdminReviewsPage = lazy(() => import('@/pages/admin/AdminReviewsPage'));
 const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
 
 const PRIVACY_SECTIONS = [
@@ -167,6 +168,10 @@ export function AppRoutes() {
         <Route
           path="quotations/:id"
           element={withSuspense(<AdminQuotationDetailPage />)}
+        />
+        <Route
+          path="reviews"
+          element={withSuspense(<AdminReviewsPage />)}
         />
         <Route
           path="settings"

@@ -10,6 +10,8 @@ import { CustomizationEngine } from '@/features/products/CustomizationEngine';
 import { ProductCard } from '@/features/products/ProductCard';
 import { ProductGallery } from '@/features/products/ProductGallery';
 import { QuotationRequestForm } from '@/features/quotations/QuotationRequestForm';
+import { ProductReviewsSection } from '@/features/reviews/ProductReviewsSection';
+import { StarRating } from '@/features/reviews/StarRating';
 import {
   calculateLinePricing,
   clampQuantity,
@@ -17,6 +19,7 @@ import {
 } from '@/lib/pricingEngine';
 import { getCategoryPath, getProductPath, ROUTE_PATHS } from '@/routes/routePaths';
 import { getProductBySlug } from '@/services/productService';
+import { getBulkProductRatingSummaries } from '@/services/reviewService';
 import { useCartStore } from '@/stores/useCartStore';
 import { cn } from '@/utils/cn';
 import { formatCurrency } from '@/utils/formatCurrency';
@@ -41,6 +44,8 @@ export default function ProductDetailPage({ onAddToCart }) {
   const [selectedOptions, setSelectedOptions] = useState({});
   const [optionErrors, setOptionErrors] = useState({});
   const [artwork, setArtwork] = useState(null);
+  const [reviewSummary, setReviewSummary] = useState(null);
+  const [relatedRatings, setRelatedRatings] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -53,6 +58,14 @@ export default function ProductDetailPage({ onAddToCart }) {
       setProduct(item);
       setRelated(res.related || []);
       setDetailError(res.error || '');
+      setReviewSummary(null);
+      if (res.related?.length) {
+        getBulkProductRatingSummaries(res.related.map((r) => r.id)).then((map) => {
+          if (active) setRelatedRatings(map);
+        });
+      } else {
+        setRelatedRatings({});
+      }
       if (item) {
         const defVariant = getDefaultVariant(item);
         setSelectedVariantId(defVariant?.id || null);
@@ -218,6 +231,17 @@ export default function ProductDetailPage({ onAddToCart }) {
               : 'https://schema.org/InStock',
           }
         : undefined,
+    ...(reviewSummary && reviewSummary.reviewCount > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: Number(reviewSummary.averageRating.toFixed(1)),
+            reviewCount: reviewSummary.reviewCount,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
   };
 
   const breadcrumbJsonLd = {
@@ -302,6 +326,37 @@ export default function ProductDetailPage({ onAddToCart }) {
                 SKU: <span className="text-ink">{activeVariant?.sku || product.sku}</span>
                 {minQty > 1 && <span className="ml-3">Min Order: {minQty} units</span>}
               </p>
+
+              <a
+                href="#reviews"
+                className="mt-2.5 inline-flex items-center gap-2 text-xs font-medium text-muted transition-colors hover:text-ink"
+              >
+                <StarRating
+                  value={reviewSummary?.reviewCount > 0 ? reviewSummary.averageRating : 0}
+                  size="sm"
+                  label={
+                    reviewSummary?.reviewCount > 0
+                      ? `${reviewSummary.averageRating.toFixed(1)} out of 5 stars`
+                      : 'No reviews yet'
+                  }
+                />
+                {reviewSummary?.reviewCount > 0 ? (
+                  <span className="tabular-nums">
+                    <span className="font-semibold text-ink">
+                      {reviewSummary.averageRating.toFixed(1)}
+                    </span>
+                    <span className="mx-1.5" aria-hidden="true">·</span>
+                    <span className="underline-offset-2 hover:underline">
+                      {reviewSummary.reviewCount}{' '}
+                      {reviewSummary.reviewCount === 1 ? 'review' : 'reviews'}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="underline-offset-2 hover:underline">
+                    No reviews yet · Write a review
+                  </span>
+                )}
+              </a>
 
               {!isQuote && (
                 <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
@@ -507,12 +562,18 @@ export default function ProductDetailPage({ onAddToCart }) {
           </div>
         </div>
 
+        <ProductReviewsSection product={product} onSummaryChange={setReviewSummary} />
+
         {related.length > 0 && (
           <div className="mt-16 border-t border-border pt-14">
             <h2 className="font-heading text-2xl font-extrabold text-ink">Related Products</h2>
             <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {related.map((item) => (
-                <ProductCard key={item.id} product={item} />
+                <ProductCard
+                  key={item.id}
+                  product={item}
+                  ratingSummary={relatedRatings[item.id] || null}
+                />
               ))}
             </div>
           </div>

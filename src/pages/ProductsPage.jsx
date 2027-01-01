@@ -10,6 +10,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { getCategoryPath, ROUTE_PATHS } from '@/routes/routePaths';
 import { getActiveCategories } from '@/services/categoryService';
 import { getProducts } from '@/services/productService';
+import { getBulkProductRatingSummaries } from '@/services/reviewService';
 
 const PAGE_SIZE = 9;
 
@@ -33,6 +34,7 @@ export default function ProductsPage() {
   const [catalogueError, setCatalogueError] = useState('');
   const [retryKey, setRetryKey] = useState(0);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [ratingSummaries, setRatingSummaries] = useState({});
 
   const activeCategorySlug = routeCategorySlug || searchParams.get('category') || '';
   const initialQuery = searchParams.get('q') || '';
@@ -91,10 +93,18 @@ export default function ProductsPage() {
       pageSize: PAGE_SIZE,
     }).then((res) => {
       if (!active) return;
-      setProducts(res.items || []);
+      const loadedItems = res.items || [];
+      setProducts(loadedItems);
       setTotalCount(res.totalCount || 0);
       setCatalogueError(res.error || '');
       setLoading(false);
+      if (loadedItems.length > 0) {
+        getBulkProductRatingSummaries(loadedItems.map((p) => p.id)).then((map) => {
+          if (active) setRatingSummaries(map);
+        });
+      } else {
+        setRatingSummaries({});
+      }
     });
     return () => {
       active = false;
@@ -315,7 +325,11 @@ export default function ProductsPage() {
               <>
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {products.map((product) => (
-                    <ProductCard key={product.id} product={product} />
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      ratingSummary={ratingSummaries[product.id] || null}
+                    />
                   ))}
                 </div>
 

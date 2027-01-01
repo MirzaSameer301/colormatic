@@ -8,6 +8,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  Star,
   LogOut,
 } from 'lucide-react';
 import { ADMIN_NAV_LINKS } from '@/config/navigation';
@@ -19,6 +20,7 @@ import { cn } from '@/utils/cn';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { getAwaitingConfirmationCount, subscribeToAdminOrders } from '@/services/adminService';
 import { getNewQuotationCount, subscribeToAdminQuotations } from '@/services/adminQuotationService';
+import { getPendingReviewCount, subscribeToAdminReviews } from '@/services/adminReviewService';
 import { toast } from 'sonner';
 import { PageBackground } from '@/components/common';
 
@@ -28,10 +30,11 @@ const ICON_MAP = {
   Package,
   ShoppingBag,
   FileText,
+  Star,
   Settings,
 };
 
-function SidebarLinks({ onNavigate, onLogout, profile, awaitingCount, newQuotesCount }) {
+function SidebarLinks({ onNavigate, onLogout, profile, awaitingCount, newQuotesCount, pendingReviewsCount }) {
   return (
     <div className="flex h-full flex-col">
     <nav aria-label="Admin navigation" className="flex flex-col gap-1">
@@ -61,6 +64,11 @@ function SidebarLinks({ onNavigate, onLogout, profile, awaitingCount, newQuotesC
             {item.to === ROUTE_PATHS.ADMIN_QUOTATIONS && newQuotesCount > 0 && (
               <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-bold text-white">
                 {newQuotesCount}
+              </span>
+            )}
+            {item.to === ROUTE_PATHS.ADMIN_REVIEWS && pendingReviewsCount > 0 && (
+              <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-white">
+                {pendingReviewsCount}
               </span>
             )}
           </NavLink>
@@ -99,6 +107,7 @@ export function AdminLayout() {
   const setAdminSidebarOpen = useUiStore((state) => state.setAdminSidebarOpen);
   const [awaitingCount, setAwaitingCount] = useState(0);
   const [newQuotesCount, setNewQuotesCount] = useState(0);
+  const [pendingReviewsCount, setPendingReviewsCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -119,11 +128,22 @@ export function AdminLayout() {
       }
     };
 
+    const refreshReviews = async () => {
+      try {
+        const count = await getPendingReviewCount();
+        if (active) setPendingReviewsCount(count);
+      } catch {
+        // Polling remains the fallback if the initial count fails.
+      }
+    };
+
     refreshOrders();
     refreshQuotes();
+    refreshReviews();
     const poll = window.setInterval(() => {
       refreshOrders();
       refreshQuotes();
+      refreshReviews();
     }, 30000);
     const orderChannel = subscribeToAdminOrders((payload) => {
       if (payload.eventType === 'INSERT') {
@@ -137,12 +157,19 @@ export function AdminLayout() {
       }
       refreshQuotes();
     });
+    const reviewChannel = subscribeToAdminReviews((payload) => {
+      if (payload.eventType === 'INSERT') {
+        toast.info('New product review submitted for approval.');
+      }
+      refreshReviews();
+    });
 
     return () => {
       active = false;
       window.clearInterval(poll);
       orderChannel?.unsubscribe?.();
       quoteChannel?.unsubscribe?.();
+      reviewChannel?.unsubscribe?.();
     };
   }, []);
 
@@ -179,7 +206,11 @@ export function AdminLayout() {
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-4">
-          <SidebarLinks awaitingCount={awaitingCount} newQuotesCount={newQuotesCount} />
+          <SidebarLinks
+            awaitingCount={awaitingCount}
+            newQuotesCount={newQuotesCount}
+            pendingReviewsCount={pendingReviewsCount}
+          />
         </div>
         <div className="border-t border-white/30 p-4">
           <div className="mb-3 rounded-control border border-white/40 bg-white/35 px-3 py-2.5">
@@ -215,6 +246,7 @@ export function AdminLayout() {
           profile={profile}
           awaitingCount={awaitingCount}
           newQuotesCount={newQuotesCount}
+          pendingReviewsCount={pendingReviewsCount}
         />
       </Drawer>
 

@@ -30,5 +30,6 @@ export const ADMIN_NAV_LINKS = [
   { label: 'Products', to: ROUTE_PATHS.ADMIN_PRODUCTS, icon: 'Package' },
   { label: 'Orders', to: ROUTE_PATHS.ADMIN_ORDERS, icon: 'ShoppingBag' },
   { label: 'Quotations', to: ROUTE_PATHS.ADMIN_QUOTATIONS, icon: 'FileText' },
+  { label: 'Reviews', to: ROUTE_PATHS.ADMIN_REVIEWS, icon: 'Star' },
   { label: 'Settings', to: ROUTE_PATHS.ADMIN_SETTINGS, icon: 'Settings' },
 ];
